@@ -5,7 +5,7 @@ const globalContextInfo = {
     isForwarded: true,
     forwardedNewsletterMessageInfo: {
         newsletterJid: '120363432546073321@newsletter',
-        newsletterName: '🦈 ʟᴜᴋᴀʙʀᴀɴᴅ 🦈',
+        newsletterName: '『 SHARK-XMD 』',
         serverMessageId: 144
     }
 };
