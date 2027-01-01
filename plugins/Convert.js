@@ -1,4 +1,4 @@
-const { keith } = require('../luka/commandHandler');
+const { keith } = require('../commandHandler');
 const axios = require('axios');
 const fs = require('fs/promises');
 const ffmpeg = require('fluent-ffmpeg');
@@ -204,7 +204,7 @@ keith({
 //========================================================================================================================
 //========================================================================================================================
 //========================================================================================================================
-/*const { keith } = require('../luka/commandHandler');
+/*const { keith } = require('../commandHandler');
 const axios = require('axios');
 */
 function parseConversionQuery(q) {

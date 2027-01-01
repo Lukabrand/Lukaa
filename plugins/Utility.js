@@ -1,5 +1,5 @@
 
-const { keith } = require('../luka/commandHandler');
+const { keith } = require('../commandHandler');
 const fs = require('fs');
 const { execSync } = require('child_process');
 const axios = require('axios');
@@ -7,7 +7,7 @@ const path = require('path');
 const os = require('os');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const sharp = require('sharp');
-//const { keith } = require("../luka/commandHandler");
+//const { keith } = require("../commandHandler");
 const PDFDocument = require("pdfkit");
 
 
@@ -94,7 +94,7 @@ keith({
     reply("❌ Error generating WhatsApp link. Try again.");
   }
 });
-/*const { keith } = require('../luka/commandHandler');
+/*const { keith } = require('../commandHandler');
 const axios = require('axios');*/
 
 keith({

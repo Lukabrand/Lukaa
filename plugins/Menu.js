@@ -1,4 +1,4 @@
-const { keith } = require('../luka/commandHandler');
+const { keith } = require('../commandHandler');
 const { randomUUID } = require('crypto');
 const { prepareWAMessageMedia } = require('@whiskeysockets/baileys');
 const axios = require('axios');
@@ -16,7 +16,7 @@ let totalCommands = 0;
 function initializeCommands() {
   if (Object.keys(commandList).length > 0) return;
 
-  const commands = require('../luka/commandHandler').commands;
+  const commands = require('../commandHandler').commands;
   totalCommands = commands.filter((cmd) => !cmd.dontAddCommandList).length;
 
   commands.forEach((cmd) => {

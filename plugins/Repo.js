@@ -1,12 +1,12 @@
 
-const { keith } = require('../luka/commandHandler');
+const { keith } = require('../commandHandler');
 const { sendButtons } = require('gifted-btns');
 const axios = require('axios');
 const { randomUUID } = require('crypto');
 const { prepareWAMessageMedia } = require('@whiskeysockets/baileys');
 const sharp = require('sharp');
-const { globalContextInfo } = require('../luka/lib/globalContextInfo');
-const { getSilvaMdBrand } = require('../luka/lib/branding');
+const { globalContextInfo } = require('../lib/globalContextInfo');
+const { getSilvaMdBrand } = require('../lib/branding');
 
 const additionalNodes = [
   {

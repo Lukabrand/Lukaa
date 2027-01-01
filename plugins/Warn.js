@@ -1,4 +1,4 @@
-const { keith } = require('../luka/commandHandler');
+const { keith } = require('../commandHandler');
 const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
@@ -6,7 +6,7 @@ const {
     getGroupEventsSettings,
     updateGroupEventsSettings,
     clearAllWarns: clearAllGroupWarns  // Renamed to avoid conflict
-} = require('../luka/database/groupevents');
+} = require('../database/groupevents');
 const {
     getWarnSettings,
     updateWarnSettings,
@@ -19,7 +19,7 @@ const {
     clearUserWarns,
     clearAllWarns: clearAllUserWarns,  // Renamed to avoid conflict
     initWarnDB
-} = require('../luka/database/warn');
+} = require('../database/warn');
 
 // Initialize warn table on startup
 initWarnDB().catch(err => {
@@ -353,7 +353,7 @@ async (from, client, conText) => {
 
   // Handle list command - shows all groups with anti-demote enabled
   if (subcommand === 'list') {
-    const allGroups = await require('../luka/database/groupevents').getAllGroupEventsGroups();
+    const allGroups = await require('../database/groupevents').getAllGroupEventsGroups();
     const antiDemoteGroups = allGroups.filter(g => g.antiDemote === 'on');
 
     if (antiDemoteGroups.length === 0) {
@@ -486,7 +486,7 @@ async (from, client, conText) => {
 
   // Handle list command - shows all groups with anti-promote enabled
   if (subcommand === 'list') {
-    const allGroups = await require('../luka/database/groupevents').getAllGroupEventsGroups();
+    const allGroups = await require('../database/groupevents').getAllGroupEventsGroups();
     const antiPromoteGroups = allGroups.filter(g => g.antiPromote === 'on');
 
     if (antiPromoteGroups.length === 0) {

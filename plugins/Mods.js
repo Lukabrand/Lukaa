@@ -1,5 +1,5 @@
 
-const { keith } = require('../luka/commandHandler');
+const { keith } = require('../commandHandler');
 const https = require('https');
 const fs = require('fs-extra');
 const path = require('path');

@@ -1,6 +1,6 @@
-const { keith } = require('../luka/commandHandler');
+const { keith } = require('../commandHandler');
 const axios = require('axios');
-const { getSilvaMdBrand } = require('../luka/lib/branding');
+const { getSilvaMdBrand } = require('../lib/branding');
 
 // ============================================================
 // STANDINGS COMMAND WITH TABLE

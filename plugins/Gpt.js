@@ -1,11 +1,11 @@
-const { keith } = require('../luka/commandHandler');
+const { keith } = require('../commandHandler');
 const axios = require('axios');
 const {
     saveConversation,
     getConversationHistory,
     clearConversationHistory,
     getLastConversation
-} = require('../luka/database/gpt');
+} = require('../database/gpt');
 const fs = require("fs");
 const FormData = require("form-data");
 const crypto = require('crypto');

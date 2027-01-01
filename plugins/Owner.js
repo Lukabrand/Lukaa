@@ -1,6 +1,6 @@
 
 
-const { keith } = require('../luka/commandHandler');
+const { keith } = require('../commandHandler');
 const {
   S_WHATSAPP_NET,
   downloadMediaMessage,
@@ -15,7 +15,7 @@ const fs = require('fs/promises');
 const { exec } = require("child_process");
 //const {  } = require('@whiskeysockets/baileys');
 
-//const { keith } = require('../luka/commandHandler');
+//const { keith } = require('../commandHandler');
 const axios = require('axios');
 const util = require('util');
 
@@ -855,7 +855,7 @@ keith({
 });
 //========================================================================================================================
 /*const fs = require("fs");
-const { keith } = require("../luka/commandHandler");
+const { keith } = require("../commandHandler");
 
 keith({
   pattern: "toviewonce",
@@ -1014,7 +1014,7 @@ keith({
   }
 });
 //========================================================================================================================
-//const { keith } = require('../luka/commandHandler');
+//const { keith } = require('../commandHandler');
 
 keith({
   pattern: "chunk",

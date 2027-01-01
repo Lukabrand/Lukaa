@@ -1,4 +1,4 @@
-const { keith } = require('../luka/commandHandler');
+const { keith } = require('../commandHandler');
 const axios = require('axios');
 
 async function sendGame(from, client, mek, url, label, idPrefix, trusted = ["github.com","raw.githubusercontent.com"]) {

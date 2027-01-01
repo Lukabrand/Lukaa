@@ -1,4 +1,4 @@
-const { keith } = require('../luka/commandHandler');
+const { keith } = require('../commandHandler');
 
 //========================================================================================================================
 // Termux

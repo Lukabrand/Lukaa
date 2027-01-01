@@ -1,6 +1,6 @@
-const { keith } = require('../luka/commandHandler');
+const { keith } = require('../commandHandler');
 const axios = require('axios');
-//const { keith } = require('../luka/commandHandler');
+//const { keith } = require('../commandHandler');
 //const axios = require('axios');
 const fs = require('fs-extra');
 const path = require('path');
@@ -137,7 +137,7 @@ keith({
   const { mek, q, reply } = conText;
 
   if (!q) {
-    return reply("📌 Provide a repo URL.\nExamples:\n.gitclone https://github.com/SilvaTechB/SHARK-XMD-bot\n.gitclone https://gitlab.com/Keithkeizzah/T-BOT");
+    return reply("📌 Provide a repo URL.\nExamples:\n.gitclone https://github.com/SilvaTechB/silva-md-bot\n.gitclone https://gitlab.com/Keithkeizzah/T-BOT");
   }
 
   try {
