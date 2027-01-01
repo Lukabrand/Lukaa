@@ -68,18 +68,27 @@ async function retrieveQuotedMedia({ quotedMsg, mek, client, from, store }) {
     id: stanzaId
   };
   const message = { ...(stored || {}), key, message: sourceContent };
-  // Respect WhatsApp View Once privacy: vv handles ordinary quoted media only.
-  const containsViewOnce = (content) => {
-    if (!content || typeof content !== 'object') return false;
-    if (content.viewOnceMessage || content.viewOnceMessageV2 || content.viewOnceMessageV2Extension) return true;
-    return Object.values(content).some((value) =>
-      value && typeof value === 'object' && value.viewOnce === true
-    );
+  // Respect WhatsApp View Once privacy, including when wrapped in another
+  // message container. Only unwrap ordinary ephemeral/document wrappers.
+  const containsViewOnce = (content, seen = new Set()) => {
+    if (!content || typeof content !== 'object' || seen.has(content)) return false;
+    seen.add(content);
+    if (content.viewOnce === true || content.viewOnceMessage ||
+        content.viewOnceMessageV2 || content.viewOnceMessageV2Extension) return true;
+    return Object.values(content).some((value) => containsViewOnce(value, seen));
   };
   if (containsViewOnce(sourceContent) || containsViewOnce(quotedMsg)) {
     throw new Error('VIEW_ONCE_NOT_SUPPORTED');
   }
-  const normalized = normalizeMessageContent?.(sourceContent) || sourceContent;
+
+  let ordinaryContent = sourceContent;
+  for (let i = 0; i < 5; i++) {
+    const wrapper = ordinaryContent?.ephemeralMessage ||
+      ordinaryContent?.documentWithCaptionMessage;
+    if (!wrapper?.message) break;
+    ordinaryContent = wrapper.message;
+  }
+  const normalized = normalizeMessageContent?.(ordinaryContent) || ordinaryContent;
   const type = Object.keys(normalized || {}).find((name) =>
     ['imageMessage', 'videoMessage', 'audioMessage', 'documentMessage', 'stickerMessage', 'ptvMessage'].includes(name)
   );
