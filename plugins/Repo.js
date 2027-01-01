@@ -20,7 +20,7 @@ keith({
     try {
       data = (await axios.get(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, { timeout: 10000, headers: { 'User-Agent': 'LUKA-XMD' } })).data;
     } catch (err) { console.warn('Repo metadata unavailable:', err.message); }
-    const text = `╭┈〔 *${botname || 'LUKA-XMD'} REPO* 〕\n` +
+    const text = `╭┈〔 *${botname || 'SHARK-XMD'} REPO* 〕\n` +
       `│✧ Name : ${data?.name || repo}\n` +
       `│✧ Owner : ${data?.owner?.login || ownerName || owner}\n` +
       `│✧ Stars : ${data?.stargazers_count ?? 'N/A'} ⭐\n` +
@@ -36,7 +36,7 @@ keith({
     }
     const { generateWAMessageFromContent, prepareWAMessageMedia } = require('@whiskeysockets/baileys');
     const sharp = require('sharp');
-    const interactive = { body: { text }, footer: { text: botname || 'LUKA-XMD' }, nativeFlowMessage: { buttons } };
+    const interactive = { body: { text }, footer: { text: botname || 'SHARK-XMD' }, nativeFlowMessage: { buttons } };
     if (botPic) {
       try {
         const raw = (await axios.get(botPic, { responseType: 'arraybuffer', timeout: 15000 })).data;
