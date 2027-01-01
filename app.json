@@ -42,11 +42,6 @@
       "value": ".",
       "required": true
     },
-    "BOT_EXPIRATION_DATE": {
-      "description": "Bot expiration date in dd/mm/yy format",
-      "value": "11/03/2140",
-      "required": false
-    },
     "BOT_NAME": {
       "description": "Bot display name",
       "value": "SHARK-XMD",
