@@ -1,5 +1,5 @@
 const { keith } = require('../luka/commandHandler');
-const { database } = require('../settings');
+const { database } = require('../luka/settings');
 const { DataTypes } = require('sequelize');
 const AdmZip = require('adm-zip');
 const fs = require('fs-extra');

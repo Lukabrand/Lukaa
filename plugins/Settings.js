@@ -2177,7 +2177,7 @@ keith({
 },
 async (from, client, conText) => {
   const { reply, q, isSuperUser } = conText;
-  const { noPrefixWords } = require('../settings');
+  const { noPrefixWords } = require('../luka/settings');
 
   if (!isSuperUser) return reply("❌ Owner Only Command!");
 
