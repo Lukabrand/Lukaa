@@ -1,10 +1,10 @@
-const { keith } = require('../commandHandler');
+const { keith } = require('../luka/commandHandler');
 const { getBinaryNodeChild, getBinaryNodeChildren, S_WHATSAPP_NET } = require('@whiskeysockets/baileys');
 const axios = require('axios');
 const fs = require('fs');
 const { sendButtons } = require('gifted-btns');
-const { getGroupEventsSettings, updateGroupEventsSettings } = require('../database/groupevents');
-const { getActiveUsers, getInactiveUsers, clearActiveUser } = require('../database/activeusers');
+const { getGroupEventsSettings, updateGroupEventsSettings } = require('../luka/database/groupevents');
+const { getActiveUsers, getInactiveUsers, clearActiveUser } = require('../luka/database/activeusers');
 //========================================================================================================================
 //========================================================================================================================
 //========================================================================================================================

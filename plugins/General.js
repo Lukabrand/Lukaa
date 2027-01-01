@@ -1,4 +1,4 @@
-const { keith, commands } = require('../commandHandler');
+const { keith, commands } = require('../luka/commandHandler');
 const fs = require("fs");
 const axios = require('axios');
 const path = require('path');
@@ -212,7 +212,7 @@ keith({
   }
 });
 //========================================================================================================================
-//const { keith } = require('../commandHandler');
+//const { keith } = require('../luka/commandHandler');
 
 
 /*keith({
@@ -271,7 +271,7 @@ keith({
   }
 });
 //========================================================================================================================
-//const { keith } = require("../commandHandler");
+//const { keith } = require("../luka/commandHandler");
 
 keith({
   pattern: "groupanon",
@@ -427,7 +427,7 @@ keith({
 });*/
 //========================================================================================================================
 
-//const { keith } = require("../commandHandler");
+//const { keith } = require("../luka/commandHandler");
 
 keith({
   pattern: "toviewonce",

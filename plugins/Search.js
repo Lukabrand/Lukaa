@@ -1,6 +1,6 @@
 const axios = require('axios');
 const { generateWAMessageContent, generateWAMessageFromContent, downloadMediaMessage } = require('@whiskeysockets/baileys');
-const { keith } = require('../commandHandler');
+const { keith } = require('../luka/commandHandler');
 const more = String.fromCharCode(8206);
 const readmore = more.repeat(4001);
 // From Ai.js

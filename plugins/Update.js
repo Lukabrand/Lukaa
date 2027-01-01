@@ -1,11 +1,11 @@
-const { keith } = require('../commandHandler');
+const { keith } = require('../luka/commandHandler');
 const { database } = require('../settings');
 const { DataTypes } = require('sequelize');
 const AdmZip = require('adm-zip');
 const fs = require('fs-extra');
 const path = require('path');
 const axios = require('axios');
-const { getSilvaMdBrand } = require('../lib/branding');
+const { getSilvaMdBrand } = require('../luka/lib/branding');
 
 // DB Model for tracking updates
 const UpdateDB = database.define('bot_updates', {

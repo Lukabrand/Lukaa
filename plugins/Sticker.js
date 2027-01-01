@@ -1,4 +1,4 @@
-const { keith } = require('../commandHandler');
+const { keith } = require('../luka/commandHandler');
 const axios = require('axios');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const { Sticker, StickerTypes } = require('wa-sticker-formatter');

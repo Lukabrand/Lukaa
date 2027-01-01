@@ -1,6 +1,6 @@
 const axios = require('axios');
-const { keith } = require('../commandHandler');
-const { globalContextInfo } = require('../lib/globalContextInfo');
+const { keith } = require('../luka/commandHandler');
+const { globalContextInfo } = require('../luka/lib/globalContextInfo');
 
 // ---- Obed Tech API music fallback (apis.obedtech.co.ke) ----
 // Fallback only: primary Silva API is always tried first. Obed has no

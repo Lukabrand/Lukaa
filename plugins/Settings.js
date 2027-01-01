@@ -2,19 +2,19 @@
 //========================================================================================================================
 
 //
-const { keith } = require('../commandHandler');
-const { getAntiDeleteSettings, updateAntiDeleteSettings } = require('../database/antidelete');
-const { getAutoBioSettings, updateAutoBioSettings } = require('../database/autobio');
-//const { getAutoStatusSettings, updateAutoStatusSettings } = require('../database/autostatus');
-const { getAutoReadSettings, updateAutoReadSettings } = require('../database/autoread');
-const { getAutoStatusSettings, updateAutoStatusSettings } = require('../database/autostatus');
-//const { getAutoStatusSettings, updateAutoStatusSettings } = require('../database/autostatus');
+const { keith } = require('../luka/commandHandler');
+const { getAntiDeleteSettings, updateAntiDeleteSettings } = require('../luka/database/antidelete');
+const { getAutoBioSettings, updateAutoBioSettings } = require('../luka/database/autobio');
+//const { getAutoStatusSettings, updateAutoStatusSettings } = require('../luka/database/autostatus');
+const { getAutoReadSettings, updateAutoReadSettings } = require('../luka/database/autoread');
+const { getAutoStatusSettings, updateAutoStatusSettings } = require('../luka/database/autostatus');
+//const { getAutoStatusSettings, updateAutoStatusSettings } = require('../luka/database/autostatus');
 const axios = require('axios');
 const fs = require('fs/promises');
-const { getGreetSettings, updateGreetSettings, clearRepliedContacts } = require('../database/greet');
-const { getPresenceSettings, updatePresenceSettings } = require('../database/presence');
-const { updateSettings, getSettings } = require('../database/settings');
-const { getSilvaMdBrand } = require('../lib/branding');
+const { getGreetSettings, updateGreetSettings, clearRepliedContacts } = require('../luka/database/greet');
+const { getPresenceSettings, updatePresenceSettings } = require('../luka/database/presence');
+const { updateSettings, getSettings } = require('../luka/database/settings');
+const { getSilvaMdBrand } = require('../luka/lib/branding');
 
 //========================================================================================================================
 
@@ -26,13 +26,13 @@ const {
     getAllAntiSpamGroups,
     clearAllGroupMessages,
     clearAllSpamWarns
-} = require('../database/antispam');
+} = require('../luka/database/antispam');
 
 const {
     getAntiCallSettings,
     updateAntiCallSettings,
     clearAllCallWarns
-} = require('../database/anticall');
+} = require('../luka/database/anticall');
 
 const {
     getAutoBlockSettings,
@@ -42,7 +42,7 @@ const {
     getTriggerWords,
     clearAllTriggerWords,
     clearAllBlockWarns
-} = require('../database/autoblock');
+} = require('../luka/database/autoblock');
 
 const {
     getAntiBadSettings,
@@ -53,7 +53,7 @@ const {
     getBadWords,
     clearAllBadWords,
     clearAllBadWarns
-} = require('../database/antibad');
+} = require('../luka/database/antibad');
 
 const {
     getAntiTagSettings,
@@ -61,7 +61,7 @@ const {
     getAllAntiTagGroups,
     clearAllTagWarns,
     toggleAntiTag
-} = require('../database/antitag');
+} = require('../luka/database/antitag');
 
 const {
     getAntiStickerSettings,
@@ -69,7 +69,7 @@ const {
     getAllAntiStickerGroups,
     clearAllStickerWarns,
     toggleAntiSticker
-} = require('../database/antisticker');
+} = require('../luka/database/antisticker');
 
 const {
     getChatbotSettings,
@@ -77,13 +77,13 @@ const {
     clearConversationHistory,
     getConversationHistory,
     getAllActiveChatbots
-} = require('../database/chatbot');
+} = require('../luka/database/chatbot');
 
 const {
     getGroupEventsSettings,
     updateGroupEventsSettings,
     getAllGroupEventsGroups
-} = require('../database/groupevents');
+} = require('../luka/database/groupevents');
 
 const {
     getAntiStatusMentionSettings,
@@ -91,7 +91,7 @@ const {
     getAllAntiStatusMentionGroups,
     clearAllStatusWarns,
     toggleAntiStatusMention
-} = require('../database/antistatusmention');
+} = require('../luka/database/antistatusmention');
 
 const {
     getAntiLinkSettings,
@@ -99,7 +99,7 @@ const {
     getAllAntiLinkGroups,
     clearAllWarns,
     toggleAntiLink
-} = require('../database/antilink');
+} = require('../luka/database/antilink');
 
 
 
@@ -112,7 +112,7 @@ const {
     getAllAntiBotGroups,
     clearAllBotWarns,
     toggleAntiBot
-} = require('../database/antibots');
+} = require('../luka/database/antibots');
 
 
 
@@ -1622,7 +1622,7 @@ const {
   getNote,
   clearNotes,
   updateNote
-} = require("../database/notes");
+} = require("../luka/database/notes");
 
 // ✅ Initialize notes table on startup
 initNotesDB().catch(err => {
@@ -2226,7 +2226,7 @@ async (from, client, conText) => {
   }
 });
 //========================================================================================================================
-//const { keith } = require('../commandHandler');
+//const { keith } = require('../luka/commandHandler');
 
 keith({
   pattern: "presence",
@@ -2279,7 +2279,7 @@ async (from, client, conText) => {
   reply(`✅ ${type === 'private' ? 'Private chat' : 'Group chat'} presence set to *${status}*`);
 });
 //========================================================================================================================
-//const { keith } = require('../commandHandler');
+//const { keith } = require('../luka/commandHandler');
 
 keith({
   pattern: "greet",
@@ -2423,7 +2423,7 @@ keith({
   reply("❌ Invalid input. Use `.autoreplystatus status` to view usage.");
 });
 //========================================================================================================================
-//const { keith } = require('../commandHandler');
+//const { keith } = require('../luka/commandHandler');
 
 keith({
   pattern: "autoread",
@@ -2611,7 +2611,7 @@ keith({
   }
 });
 //========================================================================================================================
-//const { keith } = require('../commandHandler');
+//const { keith } = require('../luka/commandHandler');
 
 keith({
   pattern: "autobio",
