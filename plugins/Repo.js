@@ -27,13 +27,12 @@ keith({
       `│✧ Forks : ${data?.forks_count ?? 'N/A'} 🍴\n` +
       `│✧ Size : ${data?.size != null ? data.size + ' KB' : 'N/A'}\n` +
       `│ _Don't forget_ 🎉\n│ _to fork and star the repo!_ ⭐\n╰─────`;
-    const buttons = [
-      { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: 'Fork Repo', url: url + '/fork', merchant_url: url + '/fork' }) }
-    ];
-    // Optional deployment and pairing URLs; set these in your hosting environment.
-    for (const [label, value] of [['Deploy Free', process.env.DEPLOY_URL], ['Pair Site', process.env.PAIR_URL]]) {
-      if (!value) continue;
-      try { const u = new URL(value); if (u.protocol === 'https:') buttons.push({ name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: label, url: u.href, merchant_url: u.href }) }); } catch (_) {}
+    const makeUrlButton = (label, target) => ({ name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: label, url: target, merchant_url: target }) });
+    const deployUrl = process.env.DEPLOY_URL || `https://heroku.com/deploy?template=${encodeURIComponent(url)}`;
+    const pairUrl = process.env.PAIR_URL || process.env.PUBLIC_BOT_URL;
+    const buttons = [makeUrlButton('Deploy Free', deployUrl), makeUrlButton('Fork Repo', url + '/fork')];
+    if (pairUrl) {
+      try { const u = new URL(pairUrl); if (u.protocol === 'https:') buttons.push(makeUrlButton('Pair Site', u.href)); } catch (_) {}
     }
     const { generateWAMessageFromContent, prepareWAMessageMedia } = require('@whiskeysockets/baileys');
     const sharp = require('sharp');
