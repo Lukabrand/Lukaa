@@ -3194,28 +3194,29 @@ client.ev.on('messages.upsert', async ({ messages }) => {
         const settings = await getAntiDeleteSettings();
         if (!settings.status) return;
 
-        const message = messages[0];
-        if (!message.message || message.key.remoteJid === 'status@broadcast') return;
+        for (const message of messages || []) {
+        if (!message?.message || !message.key?.remoteJid || message.key.remoteJid === 'status@broadcast') continue;
 
         const remoteJid = message.key.remoteJid;
         const chatData = loadChatData(remoteJid);
 
-        // Store the entire message object including media info
-        chatData.push(JSON.parse(JSON.stringify(message)));
-        if (chatData.length > 100) chatData.shift();
-
-        saveChatData(remoteJid, chatData);
+        // Do not cache revoke protocol messages as original messages.
+        if (message.message.protocolMessage?.type !== 0) {
+            chatData.push(JSON.parse(JSON.stringify(message)));
+            if (chatData.length > 100) chatData.shift();
+            saveChatData(remoteJid, chatData);
+        }
 
         if (message.message.protocolMessage?.type === 0) {
             const deletedKey = message.message.protocolMessage.key;
-            const deletedMsg = chatData.find(m => m.key.id === deletedKey.id);
+            const deletedMsg = chatData.find(m => m.key?.id === deletedKey?.id && !!deletedKey?.id && (!deletedKey.participant || m.key?.participant === deletedKey.participant));
 
-            if (!deletedMsg) return;
+            if (!deletedMsg) continue;
 
             const deleterJid = message.key.participant || message.key.remoteJid;
             const senderJid = deletedMsg.key.participant || deletedMsg.key.remoteJid;
 
-            if (deleterJid.includes(client.user.id.split(':')[0])) return;
+            if (deleterJid.includes(client.user.id.split(':')[0])) continue;
 
             const isGroup = remoteJid.endsWith('@g.us');
             let groupInfo = '';
@@ -3237,6 +3238,7 @@ client.ev.on('messages.upsert', async ({ messages }) => {
                 deletedMsg,
                 groupInfo
             });
+        }
         }
     } catch (error) {
         console.error('Error in antidelete handler:', error);
@@ -3801,39 +3803,27 @@ if (trimmedText && trimmedText.toLowerCase() === 'prefix') {
     // ================= PREFIX COMMAND =================
 
 // ================================================
-   if (ms.key?.remoteJid) {
-    // Presence is cosmetic: run it without blocking command dispatch.
+   if (ms.key?.remoteJid && !ms.key.fromMe) {
+    // Short chat-state pulses; one timer per chat.
+    const jid = ms.key.remoteJid;
     (async () => {
-    try {
+      try {
         const { getPresenceSettings } = require('./database/presence');
-        const presenceSettings = await Promise.race([
-            getPresenceSettings(),
-            new Promise(resolve => setTimeout(() => resolve({ privateChat: 'off', groupChat: 'off' }), 3000))
-        ]);
-
-        // Handle private chat presence
-        if (ms.key.remoteJid.endsWith("@lid") && presenceSettings.privateChat !== 'off') {
-            const presenceType =
-                presenceSettings.privateChat === "online" ? "available" :
-                presenceSettings.privateChat === "typing" ? "composing" :
-                presenceSettings.privateChat === "recording" ? "recording" :
-                "unavailable";
-            await client.sendPresenceUpdate(presenceType, ms.key.remoteJid);
-        }
-//========================================================================================================================
-    //
-        // Handle group chat presence
-        if (ms.key.remoteJid.endsWith("@g.us") && presenceSettings.groupChat !== 'off') {
-            const presenceType =
-                presenceSettings.groupChat === "online" ? "available" :
-                presenceSettings.groupChat === "typing" ? "composing" :
-                presenceSettings.groupChat === "recording" ? "recording" :
-                "unavailable";
-            await client.sendPresenceUpdate(presenceType, ms.key.remoteJid);
-        }
-    } catch (error) {
-        console.error('Error handling presence:', error);
-    }
+        const settings = await getPresenceSettings();
+        const mode = jid.endsWith('@g.us') ? settings.groupChat :
+          (jid.endsWith('@lid') || jid.endsWith('@s.whatsapp.net')) ? settings.privateChat : 'off';
+        if (!['typing', 'recording', 'online'].includes(mode)) return;
+        if (mode === 'online') { await client.sendPresenceUpdate('available', jid); return; }
+        const timers = client.__chatPresenceTimers || (client.__chatPresenceTimers = new Map());
+        if (timers.has(jid)) clearTimeout(timers.get(jid));
+        await client.sendPresenceUpdate(mode === 'typing' ? 'composing' : 'recording', jid);
+        const timer = setTimeout(async () => {
+          if (timers.get(jid) !== timer) return;
+          timers.delete(jid);
+          try { await client.sendPresenceUpdate('paused', jid); } catch (err) { console.error('Presence pause:', err); }
+        }, 8000);
+        timers.set(jid, timer);
+      } catch (err) { console.error('Presence error:', err); }
     })().catch(() => {});
 }
 
