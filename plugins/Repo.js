@@ -1,98 +1,45 @@
-
-const { keith } = require('../commandHandler');
-const { sendButtons } = require('gifted-btns');
+const { keith } = require('../luka/commandHandler');
 const axios = require('axios');
-const { randomUUID } = require('crypto');
-const { prepareWAMessageMedia } = require('@whiskeysockets/baileys');
-const sharp = require('sharp');
-const { globalContextInfo } = require('../lib/globalContextInfo');
-const { getSilvaMdBrand } = require('../lib/branding');
+const { sendButtons } = require('gifted-btns');
+const { globalContextInfo } = require('../luka/lib/globalContextInfo');
 
-const additionalNodes = [
-  {
-    tag: "biz",
-    attrs: {},
-    content: [
-      {
-        tag: "interactive",
-        attrs: { type: "native_flow", v: "1" },
-        content: [{ tag: "native_flow", attrs: { v: "9", name: "mixed" } }]
-      }
-    ]
-  }
-];
-
-//========================================================================================================================
-// REPO (GitHub) — compact text card with image header and URL buttons
-//========================================================================================================================
+// Use the configured repository URL instead of a hard-coded repository.
 keith({
-  pattern: "repo",
-  aliases: ["script", "sc"],
-  description: `Send ${getSilvaMdBrand()} GitHub repo information`,
-  category: "General",
+  pattern: 'repo',
+  aliases: ['script', 'sc'],
+  description: 'Show repository information',
+  category: 'General',
   filename: __filename
 }, async (from, client, conText) => {
-  const { sender, botname, author, reply, botPic } = conText;
-
+  const { mek, botname, ownerName, sourceUrl } = conText;
+  let url;
   try {
-    const { data: repoData } = await axios.get(
-      "https://api.github.com/repos/Lukabrand/SHARK-XMD",
-      { timeout: 15000 }
-    );
-
-    const size = repoData.size >= 1024
-      ? `${(repoData.size / 1024).toFixed(1)} MB`
-      : `${repoData.size} KB`;
-    const ownerName = repoData.owner?.login || author || "Owner";
-
-    const card =
-      `✧ *Name* : ${repoData.name || 'SHARK-XMD'}\n` +
-      `✧ *Owner* : ${ownerName}\n` +
-      `✧ *Stars* : ${repoData.stargazers_count} ⭐\n` +
-      `✧ *Forks* : ${repoData.forks_count} 🍴\n` +
-      `✧ *Size* : ${size}\n\n` +
-      `✧_*Don't forget*_ 🎉\n` +
-      `*to fork and star the repo!* ⭐`;
-
-    const buttons = [
-      {
-        name: "cta_url",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🌐 Open Repository",
-          url: repoData.html_url
-        })
-      },
-      {
-        name: "cta_url",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🍴 Fork Repo",
-          url: `${repoData.html_url}/fork`
-        })
-      }
-    ];
-
-    const pairSite = conText.pairSiteUrl || conText.pairUrl;
-    if (pairSite && /^https?:\/\//i.test(pairSite)) {
-      buttons.push({
-        name: "cta_url",
-        buttonParamsJson: JSON.stringify({
-          display_text: "🔗 Pair Site",
-          url: pairSite
-        })
-      });
+    const parsed = new URL(sourceUrl);
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    if (parsed.protocol !== 'https:' || parsed.hostname !== 'github.com' || parts.length !== 2) throw new Error('Invalid GitHub repository URL');
+    const owner = parts[0];
+    const repo = parts[1].replace(/\.git$/i, '');
+    if (!owner || !repo) throw new Error('Invalid GitHub repository URL');
+    url = `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+    let data;
+    try {
+      const response = await axios.get(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, { timeout: 10000, headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'LUKA-XMD' } });
+      data = response.data;
+    } catch (err) {
+      console.warn('Repo metadata unavailable:', err.message);
     }
-
-    await sendButtons(client, from, {
-      title: `🐺 ${repoData.name || botname || 'BOT'} REPO`,
-      text: card,
-      footer: `ᴘᴏᴡᴇʀᴇᴅ ʙʏ ʟᴜᴋᴀʙʀᴀɴᴅ`,
-      image: { url: "https://files.catbox.moe/9d8obh.jpeg" },
-      buttons
-    }, { quoted: conText.mek });
-
+    const text = [
+      `*${botname || 'LUKA-XMD'} REPO*`,
+      `Name: ${data?.name || repo}`,
+      `Owner: ${data?.owner?.login || ownerName || owner}`,
+      ...(data ? [`Stars: ${data.stargazers_count ?? 0}`, `Forks: ${data.forks_count ?? 0}`] : []),
+      `Repository: ${url}`
+    ].join('\n');
+    // Plain text works even when interactive buttons or GitHub API are unavailable.
+    await client.sendMessage(from, { text }, { quoted: mek });
   } catch (err) {
-    console.error("❌ Repo fetch failed:", err);
-    await reply(`❌ Failed to fetch repository information: ${err.message}`);
+    console.error('Repo command error:', err.message);
+    await client.sendMessage(from, { text: '❌ Weka link sahihi ya GitHub repository kwenye BOT_GURL.' }, { quoted: mek });
   }
 });
 

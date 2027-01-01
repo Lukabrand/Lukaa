@@ -3,7 +3,7 @@
  * faceswap.js — Face Swap engine.
  */
 
-const { keith } = require('../commandHandler');
+const { keith } = require('../luka/commandHandler');
 const axios = require('axios');
 const crypto = require('crypto');
 const FormData = require('form-data');

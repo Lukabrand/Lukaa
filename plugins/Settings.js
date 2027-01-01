@@ -2,19 +2,19 @@
 //========================================================================================================================
 
 //
-const { keith } = require('../commandHandler');
-const { getAntiDeleteSettings, updateAntiDeleteSettings } = require('../database/antidelete');
-const { getAutoBioSettings, updateAutoBioSettings } = require('../database/autobio');
-//const { getAutoStatusSettings, updateAutoStatusSettings } = require('../database/autostatus');
-const { getAutoReadSettings, updateAutoReadSettings } = require('../database/autoread');
-const { getAutoStatusSettings, updateAutoStatusSettings } = require('../database/autostatus');
-//const { getAutoStatusSettings, updateAutoStatusSettings } = require('../database/autostatus');
+const { keith } = require('../luka/commandHandler');
+const { getAntiDeleteSettings, updateAntiDeleteSettings } = require('../luka/database/antidelete');
+const { getAutoBioSettings, updateAutoBioSettings } = require('../luka/database/autobio');
+//const { getAutoStatusSettings, updateAutoStatusSettings } = require('../luka/database/autostatus');
+const { getAutoReadSettings, updateAutoReadSettings } = require('../luka/database/autoread');
+const { getAutoStatusSettings, updateAutoStatusSettings } = require('../luka/database/autostatus');
+//const { getAutoStatusSettings, updateAutoStatusSettings } = require('../luka/database/autostatus');
 const axios = require('axios');
 const fs = require('fs/promises');
-const { getGreetSettings, updateGreetSettings, clearRepliedContacts } = require('../database/greet');
-const { getPresenceSettings, updatePresenceSettings } = require('../database/presence');
-const { updateSettings, getSettings } = require('../database/settings');
-const { getSilvaMdBrand } = require('../lib/branding');
+const { getGreetSettings, updateGreetSettings, clearRepliedContacts } = require('../luka/database/greet');
+const { getPresenceSettings, updatePresenceSettings } = require('../luka/database/presence');
+const { updateSettings, getSettings } = require('../luka/database/settings');
+const { getSilvaMdBrand } = require('../luka/lib/branding');
 
 //========================================================================================================================
 
@@ -26,13 +26,13 @@ const {
     getAllAntiSpamGroups,
     clearAllGroupMessages,
     clearAllSpamWarns
-} = require('../database/antispam');
+} = require('../luka/database/antispam');
 
 const {
     getAntiCallSettings,
     updateAntiCallSettings,
     clearAllCallWarns
-} = require('../database/anticall');
+} = require('../luka/database/anticall');
 
 const {
     getAutoBlockSettings,
@@ -42,7 +42,7 @@ const {
     getTriggerWords,
     clearAllTriggerWords,
     clearAllBlockWarns
-} = require('../database/autoblock');
+} = require('../luka/database/autoblock');
 
 const {
     getAntiBadSettings,
@@ -53,7 +53,7 @@ const {
     getBadWords,
     clearAllBadWords,
     clearAllBadWarns
-} = require('../database/antibad');
+} = require('../luka/database/antibad');
 
 const {
     getAntiTagSettings,
@@ -61,7 +61,7 @@ const {
     getAllAntiTagGroups,
     clearAllTagWarns,
     toggleAntiTag
-} = require('../database/antitag');
+} = require('../luka/database/antitag');
 
 const {
     getAntiStickerSettings,
@@ -69,7 +69,7 @@ const {
     getAllAntiStickerGroups,
     clearAllStickerWarns,
     toggleAntiSticker
-} = require('../database/antisticker');
+} = require('../luka/database/antisticker');
 
 const {
     getChatbotSettings,
@@ -77,13 +77,13 @@ const {
     clearConversationHistory,
     getConversationHistory,
     getAllActiveChatbots
-} = require('../database/chatbot');
+} = require('../luka/database/chatbot');
 
 const {
     getGroupEventsSettings,
     updateGroupEventsSettings,
     getAllGroupEventsGroups
-} = require('../database/groupevents');
+} = require('../luka/database/groupevents');
 
 const {
     getAntiStatusMentionSettings,
@@ -91,7 +91,7 @@ const {
     getAllAntiStatusMentionGroups,
     clearAllStatusWarns,
     toggleAntiStatusMention
-} = require('../database/antistatusmention');
+} = require('../luka/database/antistatusmention');
 
 const {
     getAntiLinkSettings,
@@ -99,7 +99,7 @@ const {
     getAllAntiLinkGroups,
     clearAllWarns,
     toggleAntiLink
-} = require('../database/antilink');
+} = require('../luka/database/antilink');
 
 
 
@@ -112,7 +112,7 @@ const {
     getAllAntiBotGroups,
     clearAllBotWarns,
     toggleAntiBot
-} = require('../database/antibots');
+} = require('../luka/database/antibots');
 
 
 
@@ -353,188 +353,54 @@ function getTypeIcon(type) {
 
 // ==================== BOT SETTINGS COMMAND ====================
 keith({
-    pattern: "botsettings",
-    aliases: ["allsettings", "configlist", "settingslist", "settings", "setting"],
-    category: "Settings",
-    description: "List all bot configuration settings",
+    pattern: "settings",
+    aliases: ["botsettings", "setting", "botsetting", "allsettings", "configlist", "settingslist"],
+    react: "⚙️",
+    category: "owner",
+    description: "View all bot settings",
     filename: __filename
 }, async (from, client, conText) => {
-    const { reply, isSuperUser, prefix } = conText;
-
-    if (!isSuperUser) return reply("❌ You need superuser privileges to use this command!");
-
+    const { reply, react, isSuperUser, getSudoNumbers } = conText;
+    if (!isSuperUser) {
+        if (react) await react("❌");
+        return reply("❌ Owner Only Command!");
+    }
     try {
-        // Fetch all settings in parallel
-        const [
-            botSettings,
-            antiDelete,
-            antiSpam,
-            antiCall,
-            autoBlock,
-            antiBad,
-            antiTag,
-            antiSticker,
-            chatbot,
-            groupEvents,
-            antiStatusMention,
-            antiLink,
-            autoBio,
-            autoRead,
-            autoStatus,
-            greet,
-            presence
-        ] = await Promise.all([
-            // Basic settings
+        const [settings, sudoList, events, links, bad, mentions] = await Promise.all([
             getSettings(),
-            // Anti features
-            getAntiDeleteSettings(),
-            getAntiSpamSettings(from), // Global spam settings
-            getAntiCallSettings(),
-            getAutoBlockSettings(),
-            getAntiBadSettings(from),
-            getAntiTagSettings(from),
-            getAntiStickerSettings(from),
-            // Chat and events
-            getChatbotSettings(from),
-            getGroupEventsSettings(from),
-            getAntiStatusMentionSettings(from),
-            getAntiLinkSettings(from),
-            // Auto features
-            getAutoBioSettings(),
-            getAutoReadSettings(),
-            getAutoStatusSettings(),
-            getGreetSettings(),
-            getPresenceSettings()
+            getSudoNumbers ? getSudoNumbers() : Promise.resolve([]),
+            getAllGroupEventsGroups(), getAllAntiLinkGroups(),
+            getAllAntiBadGroups(), getAllAntiTagGroups()
         ]);
-
-        // Get counts for dynamic data
-        const triggerWords = await getTriggerWords();
-        const badWords = await getBadWords(from);
-
-        // Format all settings
-        let settingsList = `*🤖 BOT SETTINGS DASHBOARD*\n`;
-        settingsList += `📊 *Complete Configuration Overview*\n\n`;
-
-        // 1. BOT BASIC SETTINGS
-        settingsList += `*📌 BASIC SETTINGS*\n`;
-        settingsList += `├─ Bot Name: ${botSettings.botname}\n`;
-        settingsList += `├─ Author: ${botSettings.author}\n`;
-        settingsList += `├─ Prefix: ${botSettings.prefix}\n`;
-        settingsList += `├─ Mode: ${botSettings.mode.toUpperCase()}\n`;
-        settingsList += `├─ Packname: ${botSettings.packname}\n`;
-        settingsList += `├─ Timezone: ${botSettings.timezone}\n`;
-        settingsList += `├─ Profile URL: ${botSettings.url ? '✅ Set' : '❌ Not Set'}\n`;
-        settingsList += `└─ GitHub URL: ${botSettings.gurl ? '✅ Set' : '❌ Not Set'}\n\n`;
-
-        // 2. PROTECTION SETTINGS
-        settingsList += `*🛡️ PROTECTION SETTINGS*\n`;
-
-        // Anti-Delete
-        settingsList += `├─ Anti-Delete: ${antiDelete.status ? '✅ ON' : '❌ OFF'}\n`;
-
-        // Anti-Spam
-        const spamStatus = antiSpam?.status === 'on' ? '✅ ON' : '❌ OFF';
-        settingsList += `├─ Anti-Spam: ${spamStatus} (${antiSpam?.action || 'warn'}, ${antiSpam?.message_limit || 5}msgs/${antiSpam?.time_window || 5}s)\n`;
-
-        // Anti-Call
-        const callStatus = antiCall?.status ? '✅ ON' : '❌ OFF';
-        settingsList += `├─ Anti-Call: ${callStatus} (${antiCall?.action || 'reject'}, limit:${antiCall?.warn_limit || 3})\n`;
-
-        // Auto-Block
-        const blockStatus = autoBlock?.status === 'on' ? '✅ ON' : '❌ OFF';
-        settingsList += `├─ Auto-Block: ${blockStatus} (${autoBlock?.action || 'block'}, words:${triggerWords.length})\n`;
-
-        // Anti-Bad
-        const badStatus = antiBad?.status === 'on' ? '✅ ON' : '❌ OFF';
-        settingsList += `├─ Anti-Bad Words: ${badStatus} (${antiBad?.action || 'delete'}, filter:${antiBad?.filter_type || 'normal'}, words:${badWords.length})\n`;
-
-        // Anti-Tag
-        const tagStatus = antiTag?.status === 'on' ? '✅ ON' : '❌ OFF';
-        settingsList += `├─ Anti-Tag: ${tagStatus} (${antiTag?.action || 'delete'}, allowed:${antiTag?.allowed_mentions || 0})\n`;
-
-        // Anti-Sticker
-        const stickerStatus = antiSticker?.status === 'on' ? '✅ ON' : '❌ OFF';
-        settingsList += `├─ Anti-Sticker: ${stickerStatus} (${antiSticker?.action || 'delete'})\n`;
-
-        // Anti-Status-Mention
-        const statusMentionStatus = antiStatusMention?.status === 'on' ? '✅ ON' : '❌ OFF';
-        settingsList += `├─ Anti-Status-Mention: ${statusMentionStatus} (${antiStatusMention?.action || 'warn'})\n`;
-
-        // Anti-Link
-        const linkStatus = antiLink?.status === 'on' ? '✅ ON' : '❌ OFF';
-        settingsList += `└─ Anti-Link: ${linkStatus} (${antiLink?.action || 'warn'})\n\n`;
-
-        // 3. AUTO FEATURES
-        settingsList += `*⚡ AUTO FEATURES*\n`;
-        settingsList += `├─ Auto-Read: ${autoRead.status ? '✅ ON' : '❌ OFF'} (${autoRead.chatTypes.join(', ') || 'none'})\n`;
-        settingsList += `├─ Auto-Bio: ${autoBio.status === 'on' ? '✅ ON' : '❌ OFF'}\n`;
-        settingsList += `├─ Auto-Reply Greet: ${greet.enabled ? '✅ ON' : '❌ OFF'}\n`;
-        settingsList += `├─ Auto-View Status: ${autoStatus.autoviewStatus === 'true' ? '✅ ON' : '❌ OFF'}\n`;
-        settingsList += `├─ Auto-Reply Status: ${autoStatus.autoReplyStatus === 'true' ? '✅ ON' : '❌ OFF'}\n`;
-        settingsList += `└─ Auto-Like Status: ${autoStatus.autoLikeStatus === 'true' ? '✅ ON' : '❌ OFF'}\n\n`;
-
-        // 4. CHATBOT SETTINGS
-        const chatbotStatusMap = { 'on': '✅ ON', 'off': '❌ OFF' };
-        const chatbotModeMap = { 'private': '🔒 Private', 'group': '👥 Group', 'both': '🌐 Both' };
-        settingsList += `*🤖 CHATBOT*\n`;
-        settingsList += `├─ Status: ${chatbotStatusMap[chatbot?.status] || '❌ OFF'}\n`;
-        settingsList += `├─ Mode: ${chatbotModeMap[chatbot?.mode] || 'N/A'}\n`;
-        settingsList += `├─ Trigger: ${chatbot?.trigger === 'dm' ? '📨 DM' : chatbot?.trigger === 'mention' ? '🔔 Mention' : '📢 All'}\n`;
-        settingsList += `└─ Response: 📝 Text\n\n`;
-
-        // 5. GROUP EVENTS
-        settingsList += `*🎉 GROUP EVENTS*\n`;
-        settingsList += `├─ Welcome/Goodbye: ${groupEvents?.enabled ? '✅ ON' : '❌ OFF'}\n`;
-        settingsList += `├─ Show Promotions: ${groupEvents?.showPromotions ? '✅ ON' : '❌ OFF'}\n`;
-        settingsList += `├─ Anti-Demote: ${groupEvents?.antiDemote === 'on' ? '✅ ON' : '❌ OFF'} (${groupEvents?.antiDemoteAction || 'promote'})\n`;
-        settingsList += `└─ Anti-Promote: ${groupEvents?.antiPromote === 'on' ? '✅ ON' : '❌ OFF'} (${groupEvents?.antiPromoteAction || 'demote'})\n\n`;
-
-        // 6. PRESENCE SETTINGS
-        const presenceMap = {
-            'off': '❌ OFF',
-            'online': '🟢 ONLINE',
-            'typing': '✍️ TYPING',
-            'recording': '🎙️ RECORDING'
-        };
-        settingsList += `*🔄 PRESENCE*\n`;
-        settingsList += `├─ Private: ${presenceMap[presence.privateChat] || '❌ OFF'}\n`;
-        settingsList += `└─ Group: ${presenceMap[presence.groupChat] || '❌ OFF'}\n\n`;
-
-        // 7. QUICK STATS
-        settingsList += `*📊 QUICK STATS*\n`;
-        settingsList += `├─ Warn Limits: Spam(${antiSpam?.warn_limit || 3}), Call(${antiCall?.warn_limit || 3}), Block(${autoBlock?.warn_limit || 3})\n`;
-        settingsList += `├─ Bad Words(${antiBad?.filter_type || 'normal'}): ${badWords.length} words\n`;
-        settingsList += `├─ Trigger Words: ${triggerWords.length} words\n`;
-        settingsList += `├─ Status Like Emojis: ${autoStatus.statusLikeEmojis || 'Default'}\n`;
-        settingsList += `└─ Status Reply: ${autoStatus.statusReplyText || 'Default'}\n\n`;
-
-        // 8. COMMANDS SECTION
-        settingsList += `*🔧 AVAILABLE COMMANDS*\n`;
-        settingsList += `▸ ${prefix}settings - Basic bot settings\n`;
-        settingsList += `▸ ${prefix}antispam - Anti-spam settings\n`;
-        settingsList += `▸ ${prefix}anticall - Anti-call settings\n`;
-        settingsList += `▸ ${prefix}autoblock - Auto-block words\n`;
-        settingsList += `▸ ${prefix}antibad - Bad words filter\n`;
-        settingsList += `▸ ${prefix}antitag - Anti-tag settings\n`;
-        settingsList += `▸ ${prefix}antisticker - Anti-sticker settings\n`;
-        settingsList += `▸ ${prefix}chatbot - Chatbot settings\n`;
-        settingsList += `▸ ${prefix}events - Group events\n`;
-        settingsList += `▸ ${prefix}antistatusmention - Anti-status-mention\n`;
-        settingsList += `▸ ${prefix}antilink - Anti-link settings\n`;
-        settingsList += `▸ ${prefix}autoread - Auto-read settings\n`;
-        settingsList += `▸ ${prefix}autobio - Auto-bio settings\n`;
-        settingsList += `▸ ${prefix}presence - Presence settings\n`;
-        settingsList += `▸ ${prefix}greet - Greeting settings\n`;
-        settingsList += `▸ ${prefix}antidelete - Anti-delete settings\n`;
-
-        // Send the settings list
-        await reply(settingsList);
-
+        const data = settings && typeof settings.get === 'function' ? settings.get({ plain: true }) : (settings || {});
+        const groupList = rows => (rows || []).length
+            ? rows.map((g, i) => `${i + 1}. ${g.groupName || g.groupJid || 'Unknown'}`).join('\n')
+            : 'None';
+        let msg = `╭━━━━━━━━━━━╮\n│   *⚙️ BOT SETTINGS*\n╰━━━━━━━━━━━╯\n\n`;
+        const hidden = new Set(['id', 'createdAt', 'updatedAt']);
+        for (const key of Object.keys(data).filter(k => !hidden.has(k)).sort()) {
+            const val = data[key] == null || data[key] === '' ? 'Not Set' : String(data[key]);
+            msg += `▸ *${key}:* ${val.length > 40 ? val.substring(0, 40) + '...' : val}\n`;
+        }
+        msg += `\n▸ *SUDO_USERS:* ${(sudoList || []).length ? sudoList.join(', ') : 'None'}\n`;
+        msg += `\n╭━━━━━━━━━━━╮\n│   *📋 GROUP SETTINGS*\n╰━━━━━━━━━━━╯\n\n`;
+        // Welcome and goodbye messages share the group events enabled flag in this bot.
+        const eventGroups = groupList(events);
+        msg += `*🎉 WELCOME MESSAGE:*\n${eventGroups}\n\n`;
+        msg += `*👋 GOODBYE MESSAGE:*\n${eventGroups}\n\n`;
+        msg += `*📢 GROUP EVENTS:*\n${eventGroups}\n\n`;
+        msg += `*🔗 ANTILINK:*\n${groupList(links)}\n\n`;
+        msg += `*🚫 ANTIBAD:*\n${groupList(bad)}\n\n`;
+        msg += `*🛡️ ANTI-GROUP-MENTION:*\n${groupList(mentions)}\n`;
+        await reply(msg);
+        if (react) await react('✅');
     } catch (error) {
-        console.error('Error fetching settings:', error);
-        return reply("❌ Error fetching settings. Please check console for details.");
+        console.error('settings error:', error);
+        if (react) await react('❌');
+        await reply(`❌ Error: ${error.message}`);
     }
 });
+
 // ==================== ANTI-SPAM COMMAND ====================
 
 keith({
@@ -1622,7 +1488,7 @@ const {
   getNote,
   clearNotes,
   updateNote
-} = require("../database/notes");
+} = require("../luka/database/notes");
 
 // ✅ Initialize notes table on startup
 initNotesDB().catch(err => {
@@ -2177,7 +2043,7 @@ keith({
 },
 async (from, client, conText) => {
   const { reply, q, isSuperUser } = conText;
-  const { noPrefixWords } = require('../settings');
+  const { noPrefixWords } = require('../luka/settings');
 
   if (!isSuperUser) return reply("❌ Owner Only Command!");
 
@@ -2226,7 +2092,7 @@ async (from, client, conText) => {
   }
 });
 //========================================================================================================================
-//const { keith } = require('../commandHandler');
+//const { keith } = require('../luka/commandHandler');
 
 keith({
   pattern: "presence",
@@ -2279,7 +2145,7 @@ async (from, client, conText) => {
   reply(`✅ ${type === 'private' ? 'Private chat' : 'Group chat'} presence set to *${status}*`);
 });
 //========================================================================================================================
-//const { keith } = require('../commandHandler');
+//const { keith } = require('../luka/commandHandler');
 
 keith({
   pattern: "greet",
@@ -2423,7 +2289,7 @@ keith({
   reply("❌ Invalid input. Use `.autoreplystatus status` to view usage.");
 });
 //========================================================================================================================
-//const { keith } = require('../commandHandler');
+//const { keith } = require('../luka/commandHandler');
 
 keith({
   pattern: "autoread",
@@ -2611,7 +2477,7 @@ keith({
   }
 });
 //========================================================================================================================
-//const { keith } = require('../commandHandler');
+//const { keith } = require('../luka/commandHandler');
 
 keith({
   pattern: "autobio",

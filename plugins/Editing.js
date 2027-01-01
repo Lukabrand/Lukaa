@@ -1,5 +1,5 @@
 
-const { keith } = require('../commandHandler');
+const { keith } = require('../luka/commandHandler');
 const fs = require("fs");
 const { exec } = require("child_process");
 

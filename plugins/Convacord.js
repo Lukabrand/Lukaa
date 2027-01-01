@@ -1,5 +1,5 @@
 
-const { keith, commands } = require('../commandHandler');
+const { keith, commands } = require('../luka/commandHandler');
 const {
   DEFAULT_SESSION,
   getStickerHash,
@@ -8,7 +8,7 @@ const {
   removeStickerCommandsByName,
   getStickerCommand,
   getAllStickerCommands
-} = require('../database/stickercmd');
+} = require('../luka/database/stickercmd');
 
 // Find a registered command by its pattern or any alias
 const findCommand = (name) =>

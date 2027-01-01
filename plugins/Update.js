@@ -1,11 +1,11 @@
-const { keith } = require('../commandHandler');
-const { database } = require('../settings');
+const { keith } = require('../luka/commandHandler');
+const { database } = require('../luka/settings');
 const { DataTypes } = require('sequelize');
 const AdmZip = require('adm-zip');
 const fs = require('fs-extra');
 const path = require('path');
 const axios = require('axios');
-const { getSilvaMdBrand } = require('../lib/branding');
+const { getSilvaMdBrand } = require('../luka/lib/branding');
 
 // DB Model for tracking updates
 const UpdateDB = database.define('bot_updates', {
@@ -86,7 +86,7 @@ keith({
   const statusKey = sent.key;
 
   try {
-    const repo = "SilvaTechB/silva-md-bot";
+    const repo = "SilvaTechB/SHARK-XMD-bot";
     const { data: commit } = await axios.get(
       `https://api.github.com/repos/${repo}/commits/main`,
       { timeout: 8000 }

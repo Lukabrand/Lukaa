@@ -1,4 +1,4 @@
-const { keith, commands } = require('../commandHandler');
+const { keith, commands } = require('../luka/commandHandler');
 const fs = require("fs");
 const axios = require('axios');
 const path = require('path');
@@ -212,7 +212,7 @@ keith({
   }
 });
 //========================================================================================================================
-//const { keith } = require('../commandHandler');
+//const { keith } = require('../luka/commandHandler');
 
 
 /*keith({
@@ -225,7 +225,7 @@ keith({
   const { mek, q, reply } = conText;
 
   if (!q) {
-    return reply("📌 Provide a GitHub repo URL.\nExample: .gitclone https://github.com/SilvaTechB/silva-md-bot");
+    return reply("📌 Provide a GitHub repo URL.\nExample: .gitclone https://github.com/SilvaTechB/SHARK-XMD-bot");
   }
 
   try {
@@ -271,7 +271,7 @@ keith({
   }
 });
 //========================================================================================================================
-//const { keith } = require("../commandHandler");
+//const { keith } = require("../luka/commandHandler");
 
 keith({
   pattern: "groupanon",
@@ -427,7 +427,7 @@ keith({
 });*/
 //========================================================================================================================
 
-//const { keith } = require("../commandHandler");
+//const { keith } = require("../luka/commandHandler");
 
 keith({
   pattern: "toviewonce",
