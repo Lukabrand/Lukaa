@@ -47,20 +47,20 @@ const {
     keithRandom,
     formatVideo,
     verifyJidState
-} = require("./lib/botFunctions");
+} = require("./luka/lib/botFunctions");
 
 
-let { getSudoNumbers, setSudo, delSudo, isSudo, getAllSudoUsernames: getSudoUsernames } = require("./database/sudo");
+let { getSudoNumbers, setSudo, delSudo, isSudo, getAllSudoUsernames: getSudoUsernames } = require("./luka/database/sudo");
 
 const { session, dev, botexpiration, autosocialdownload, waUsername, devUsernames, botPrefix, botAuthor } = require("./settings");
 
-const { keith, commands, evt } = require("./commandHandler");
+const { keith, commands, evt } = require("./luka/commandHandler");
 const {
     Sticker,
     createSticker,
     StickerTypes
 } = require("wa-sticker-formatter");
-const KeithLogger = require('./logger');
+const KeithLogger = require('./luka/logger');
 const pino = require("pino");
 //const { dev, database, sessionName, session } = require("./settings");
 const axios = require("axios");
@@ -75,8 +75,8 @@ const { promisify } = require('util');
 const stream = require('stream');
 const FormData = require('form-data');
 const pipeline = promisify(stream.pipeline);
-const { globalContextInfo } = require('./lib/globalContextInfo');
-const { getSilvaMdBrand } = require('./lib/branding');
+const { globalContextInfo } = require('./luka/lib/globalContextInfo');
+const { getSilvaMdBrand } = require('./luka/lib/branding');
 
 //========================================================================================================================
 // Database Imports
@@ -96,7 +96,7 @@ let {
     incrementSpamWarnCount,
     resetSpamWarnCount,
     clearAllSpamWarns
-} = require('./database/antispam');
+} = require('./luka/database/antispam');
 
 let {
     initAntiBotDB,
@@ -105,7 +105,7 @@ let {
     incrementBotWarnCount,
     resetBotWarnCount,
     clearAllBotWarns
-} = require('./database/antibots'); // Add this line
+} = require('./luka/database/antibots'); // Add this line
 let {
     initAntiCallDB,
     getAntiCallSettings,
@@ -117,7 +117,7 @@ let {
     incrementCallWarnCount,
     resetCallWarnCount,
     clearAllCallWarns
-} = require('./database/anticall');
+} = require('./luka/database/anticall');
 let {
     initAntiBadDB,
     getAntiBadSettings,
@@ -127,7 +127,7 @@ let {
     incrementBadWarnCount,
     resetBadWarnCount,
     clearAllBadWarns
-} = require('./database/antibad');
+} = require('./luka/database/antibad');
 let {
     initAntiTagDB,
     getAntiTagSettings,
@@ -135,7 +135,7 @@ let {
     incrementTagWarnCount,
     resetTagWarnCount,
     clearAllTagWarns
-} = require('./database/antitag');
+} = require('./luka/database/antitag');
 let {
     initAntiStickerDB,
     getAntiStickerSettings,
@@ -143,7 +143,7 @@ let {
     incrementStickerWarnCount,
     resetStickerWarnCount,
     clearAllStickerWarns
-} = require('./database/antisticker');
+} = require('./luka/database/antisticker');
 
 // Add with other database imports
 let {
@@ -155,27 +155,27 @@ let {
     incrementBlockWarnCount,
     resetBlockWarnCount,
     clearAllBlockWarns
-} = require('./database/autoblock');
-let { initAntiDeleteDB, getAntiDeleteSettings } = require('./database/antidelete');
-let { getGreetSettings, initGreetDB, repliedContacts, updateGreetSettings } = require('./database/greet');
-let { initAutoStatusDB, getAutoStatusSettings } = require('./database/autostatus');
+} = require('./luka/database/autoblock');
+let { initAntiDeleteDB, getAntiDeleteSettings } = require('./luka/database/antidelete');
+let { getGreetSettings, initGreetDB, repliedContacts, updateGreetSettings } = require('./luka/database/greet');
+let { initAutoStatusDB, getAutoStatusSettings } = require('./luka/database/autostatus');
 
-let { getAutoReadSettings, initAutoReadDB } = require('./database/autoread');
-let { initSettingsDB, getSettings, updateSettings, getSetting } = require('./database/settings');
-let { initAutoBioDB, getAutoBioSettings, updateAutoBioSettings } = require('./database/autobio');
-let { initAntiLinkDB, getAntiLinkSettings, updateAntiLinkSettings, getWarnCount, incrementWarnCount, resetWarnCount, clearAllWarns } = require('./database/antilink');
-let { initAntiStatusMentionDB, getAntiStatusMentionSettings, updateAntiStatusMentionSettings, getStatusWarnCount, incrementStatusWarnCount, resetStatusWarnCount, clearAllStatusWarns } = require('./database/antistatusmention');
-//const { initAntiSpamDB, getAntiSpamSettings, updateAntiSpamSettings, getSpamWarnCount, incrementSpamWarnCount, resetSpamWarnCount, clearAllSpamWarns, addUserMessageTimestamp, isUserSpamming } = require('./database/antispam');
-let { initPresenceDB } = require('./database/presence');
+let { getAutoReadSettings, initAutoReadDB } = require('./luka/database/autoread');
+let { initSettingsDB, getSettings, updateSettings, getSetting } = require('./luka/database/settings');
+let { initAutoBioDB, getAutoBioSettings, updateAutoBioSettings } = require('./luka/database/autobio');
+let { initAntiLinkDB, getAntiLinkSettings, updateAntiLinkSettings, getWarnCount, incrementWarnCount, resetWarnCount, clearAllWarns } = require('./luka/database/antilink');
+let { initAntiStatusMentionDB, getAntiStatusMentionSettings, updateAntiStatusMentionSettings, getStatusWarnCount, incrementStatusWarnCount, resetStatusWarnCount, clearAllStatusWarns } = require('./luka/database/antistatusmention');
+//const { initAntiSpamDB, getAntiSpamSettings, updateAntiSpamSettings, getSpamWarnCount, incrementSpamWarnCount, resetSpamWarnCount, clearAllSpamWarns, addUserMessageTimestamp, isUserSpamming } = require('./luka/database/antispam');
+let { initPresenceDB } = require('./luka/database/presence');
 // Benchmark (REMOTE Keith3novcf) has anti-status-post; host DB module may lag,
 // so load it guarded: missing module disables only this feature, never boot.
 let initAntiStatusPostDB=null,getAntiStatusPostSettings=null,incrementStatusPostWarnCount=null,resetStatusPostWarnCount=null;
-try { ({ initAntiStatusPostDB, getAntiStatusPostSettings, incrementStatusPostWarnCount, resetStatusPostWarnCount } = require('./database/antistatuspost')); } catch (_) {}
-let { initChatbotDB, saveConversation, getConversationHistory, clearConversationHistory, getLastConversation, getChatbotSettings, updateChatbotSettings, availableVoices } = require('./database/chatbot');
-let { initGroupEventsDB, getGroupEventsSettings } = require('./database/groupevents');
-let { DEFAULT_SESSION: STICKER_CMD_SESSION, initStickerCmdDB, getStickerHash, getStickerCommand, incrementStickerUsage } = require('./database/stickercmd');
-//const { initAntiCallDB, getAntiCallSettings } = require('./database/anticall');
-//const { getAutoDownloadStatusSettings, initAutoDownloadStatusDB } = require('./database/autodownloadstatus');
+try { ({ initAntiStatusPostDB, getAntiStatusPostSettings, incrementStatusPostWarnCount, resetStatusPostWarnCount } = require('./luka/database/antistatuspost')); } catch (_) {}
+let { initChatbotDB, saveConversation, getConversationHistory, clearConversationHistory, getLastConversation, getChatbotSettings, updateChatbotSettings, availableVoices } = require('./luka/database/chatbot');
+let { initGroupEventsDB, getGroupEventsSettings } = require('./luka/database/groupevents');
+let { DEFAULT_SESSION: STICKER_CMD_SESSION, initStickerCmdDB, getStickerHash, getStickerCommand, incrementStickerUsage } = require('./luka/database/stickercmd');
+//const { initAntiCallDB, getAntiCallSettings } = require('./luka/database/anticall');
+//const { getAutoDownloadStatusSettings, initAutoDownloadStatusDB } = require('./luka/database/autodownloadstatus');
 
 // ===== Silva DB read cache (2026-12-30) =====
 // SQLite runs on a single Sequelize connection (pool max 1, WAL +
@@ -346,7 +346,7 @@ const scheduleMessage = () => {
         }
 
         try {
-            const messageText = await fs.promises.readFile(path.join(__dirname, 'RAW', 'Text.txt'), 'utf8');
+            const messageText = await fs.promises.readFile(path.join(__dirname, 'luka', 'RAW', 'Text.txt'), 'utf8');
 
             // Try to fetch a media attachment for this scheduled message.
             // media.json just needs a { "url": "..." } - any file type works
@@ -377,7 +377,7 @@ const scheduleMessage = () => {
     // if it's missing/unreachable/empty. Never throws.
     async function fetchScheduledMediaUrl() {
         try {
-            const mediaPath = path.join(__dirname, 'RAW', 'media.json');
+            const mediaPath = path.join(__dirname, 'luka', 'RAW', 'media.json');
             const raw = await fs.promises.readFile(mediaPath, 'utf8');
             const data = JSON.parse(raw);
             const url = data?.url;
@@ -2077,13 +2077,13 @@ const app = express();
 let client;
 
 // Create public directory if it doesn't exist
-const publicDir = path.join(__dirname, "public");
+const publicDir = path.join(__dirname, "luka", "public");
 if (!fs.existsSync(publicDir)) {
     fs.mkdirSync(publicDir, { recursive: true });
 }
 
-app.use(express.static("public"));
-app.get("/", (req, res) => res.sendFile(__dirname + "/public/index.html"));
+app.use(express.static(path.join(__dirname, "luka", "public")));
+app.get("/", (req, res) => res.sendFile(path.join(__dirname, "luka", "public", "index.html")));
 app.listen(PORT, () => KeithLogger.info(`Server Running on Port: ${PORT}`));
 
 const sessionDir = path.join(__dirname, "session");
@@ -3805,7 +3805,7 @@ if (trimmedText && trimmedText.toLowerCase() === 'prefix') {
     // Presence is cosmetic: run it without blocking command dispatch.
     (async () => {
     try {
-        const { getPresenceSettings } = require('./database/presence');
+        const { getPresenceSettings } = require('./luka/database/presence');
         const presenceSettings = await Promise.race([
             getPresenceSettings(),
             new Promise(resolve => setTimeout(() => resolve({ privateChat: 'off', groupChat: 'off' }), 3000))
