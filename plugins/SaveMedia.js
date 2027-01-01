@@ -3,7 +3,7 @@ const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 
 keith({
   pattern: 'savemedia',
-  aliases: ['normalmedia'],
+  aliases: ['normalmedia,save'],
   category: 'Owner',
   description: 'Save a replied normal media message'
 }, async (from, client, conText) => {

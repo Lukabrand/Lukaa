@@ -74,7 +74,7 @@ async function obedSpotifyAudio(query) {
 
 keith({
   pattern: "soundcloud",
-  aliases: ["sc", "scdl", "scplay"],
+  aliases: ["scdl", "scplay"], // "sc" remains reserved for the protected .repo command
   category: "Downloader",
   description: "Download audio from SoundCloud"
 }, async (from, client, conText) => {
