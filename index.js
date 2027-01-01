@@ -52,7 +52,7 @@ const {
 
 let { getSudoNumbers, setSudo, delSudo, isSudo, getAllSudoUsernames: getSudoUsernames } = require("./luka/database/sudo");
 
-const { session, dev, botexpiration, autosocialdownload, waUsername, devUsernames, botPrefix, botAuthor } = require("./settings");
+const { session, dev, botexpiration, autosocialdownload, waUsername, devUsernames, botPrefix, botAuthor } = require("./luka/settings");
 
 const { keith, commands, evt } = require("./luka/commandHandler");
 const {
@@ -62,7 +62,7 @@ const {
 } = require("wa-sticker-formatter");
 const KeithLogger = require('./luka/logger');
 const pino = require("pino");
-//const { dev, database, sessionName, session } = require("./settings");
+//const { dev, database, sessionName, session } = require("./luka/settings");
 const axios = require("axios");
 const apiBaseUrl = 'https://keithhostdeploysite-22l75uk5-ff0ccc337078.herokuapp.com';
 const blockedGroupJid = '120363154661305246@g.us';
