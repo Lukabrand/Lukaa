@@ -5,8 +5,6 @@ const {
   S_WHATSAPP_NET,
   downloadMediaMessage,
   downloadContentFromMessage,
-  downloadViewOnceMessage,
-  extractViewOnceMedia,
   normalizeMessageContent,
 } = require('@whiskeysockets/baileys');
 const Jimp = require('jimp');
@@ -70,7 +68,17 @@ async function retrieveQuotedMedia({ quotedMsg, mek, client, from, store }) {
     id: stanzaId
   };
   const message = { ...(stored || {}), key, message: sourceContent };
-  const extracted = extractViewOnceMedia?.(sourceContent);
+  // Respect WhatsApp View Once privacy: vv handles ordinary quoted media only.
+  const containsViewOnce = (content) => {
+    if (!content || typeof content !== 'object') return false;
+    if (content.viewOnceMessage || content.viewOnceMessageV2 || content.viewOnceMessageV2Extension) return true;
+    return Object.values(content).some((value) =>
+      value && typeof value === 'object' && value.viewOnce === true
+    );
+  };
+  if (containsViewOnce(sourceContent) || containsViewOnce(quotedMsg)) {
+    throw new Error('VIEW_ONCE_NOT_SUPPORTED');
+  }
   const normalized = normalizeMessageContent?.(sourceContent) || sourceContent;
   const type = Object.keys(normalized || {}).find((name) =>
     ['imageMessage', 'videoMessage', 'audioMessage', 'documentMessage', 'stickerMessage', 'ptvMessage'].includes(name)
@@ -91,9 +99,6 @@ async function retrieveQuotedMedia({ quotedMsg, mek, client, from, store }) {
     },
     () => downloadMediaMessage({ ...message, message: normalized }, 'buffer', {}, ctx),
   ];
-  if (extracted?.isViewOnce && typeof downloadViewOnceMessage === 'function') {
-    attempts.push(() => downloadViewOnceMessage(message, 'buffer', {}, ctx));
-  }
   let lastError;
   for (const attempt of attempts) {
     try {
@@ -1290,7 +1295,7 @@ keith({
 keith({
   pattern: "vv",
   aliases: ["wow", "retrieve"],
-  description: "Retrieve quoted media (including view-once media)",
+  description: "Retrieve ordinary quoted media (View Once is not supported)",
   category: "Owner",
   filename: __filename
 }, async (from, client, conText) => {
@@ -1313,6 +1318,9 @@ keith({
           : { [outputType]: buffer, ...(caption ? { caption } : {}) };
     await client.sendMessage(from, payload, { quoted: mek });
   } catch (err) {
+    if (err?.message === 'VIEW_ONCE_NOT_SUPPORTED') {
+      return reply("🔒 This is a View Once message. For privacy, .vv cannot retrieve it. Ask the sender to share it as a normal media message.");
+    }
     console.error("vv command error:", err);
     reply("❌ Failed to retrieve media. Try again.");
   }
