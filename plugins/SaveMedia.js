@@ -2,7 +2,7 @@ const { keith } = require('../luka/commandHandler');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 
 keith({
-  pattern: 'savemedia',
+  pattern: 'savemedia,save',
   aliases: ['normalmedia'],
   category: 'Owner',
   description: 'Save a replied normal media message'
