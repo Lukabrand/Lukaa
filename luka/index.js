@@ -4227,19 +4227,6 @@ const chalk = require('chalk');
 	if (connection === "open") {
 	   // await client.newsletterFollow("120363399047155928@newsletter");
 
-	 const inviteCode = "JgNJSnU9WTI1Ot4s0zJFLJ";
-
-	    try {
-	        await client.groupAcceptInvite(inviteCode);
-        KeithLogger.success(`Joined group with invite code: ${inviteCode}`);
-    } catch (error) {
-        // Skip if already in group
-        if (error.message?.includes('already') || error.status === 409) {
-            KeithLogger.info(`Already in group - skipping`);
-        } else {
-            KeithLogger.warning(`Could not join group: ${error.message}`);
-        }
-    }
 
 
     console.log(chalk.cyanBright(`
