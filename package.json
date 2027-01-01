@@ -1,5 +1,5 @@
 {
-  "name": "shark-xmd",
+  "name": "SHARK-XMD",
   "version": "4.0.0",
   "description": "",
   "main": "index.js",
@@ -12,8 +12,8 @@
     "c": "tsc"
   },
   "keywords": [
-    "silva-md",
-    "silva-tech"
+    "shark-xmd",
+    "lukabrand"
   ],
   "author": "Lukabrand",
   "license": "ISC",
@@ -56,12 +56,6 @@
     "sqlite3": "^5.1.7",
     "pg": "latest",
     "util": "latest",
-    "wa-sticker-formatter": "latest",
-    "moment-timezone": "latest",
-    "sharp": "latest",
-    "baileys-voip": "latest"
-  },
-  "engines": {
-    "node": "22.x"
+    "wa-sticker-formatter": "latest"
   }
 }
