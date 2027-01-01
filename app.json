@@ -15,7 +15,7 @@
     "md-bot"
   ],
   "website": "https://host.Lukatech.co.tz",
-  "repository": "https://github.com/Lukabrand/EAGLE-XMD",
+  "repository": "https://github.com/Lukabrand/SHARK-XMD",
   "logo": "https://files.catbox.moe/r3z861.jpeg",
   "success_url": "/",
   "env": {
@@ -46,7 +46,7 @@
     },
     "BOT_NAME": {
       "description": "Bot display name",
-      "value": "EAGLE-XMD",
+      "value": "SHARK-XMD",
       "required": false
     },
     "WHATSAPP_USERNAME": {
