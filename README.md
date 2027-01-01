@@ -32,7 +32,7 @@
 <p align="center">
     <strong>3. DEPLOYMENTS</strong>
     <br>
-    <a href="https://dashboard.heroku.com/new?template=https://github.com/Lukabrand/Lukaa#main" target="_blank">
+    <a href="https://dashboard.heroku.com/new?template=https://github.com/Lukabrand/SHARK-XMD#main" target="_blank">
         <img alt="DEPLOYMENTS" src="https://img.shields.io/badge/DEPLOY-100000?style=for-the-badge&logo=scan&logoColor=white&labelColor=darkblue&color=darkblue"/>
     </a>
 </p>
