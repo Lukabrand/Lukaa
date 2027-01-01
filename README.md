@@ -5,9 +5,9 @@
 </a>
 </p>
 <p align="center">
-<a href="https://github.com/Lukabrand/SHARK-XMD/stargazers/"><img title="Stars" src="https://img.shields.io/github/stars/Dark-Xploit/CypherX?&style=social"></a>
-<a href="https://github.com/Lukabrand/SHARK-XMD/network/members"><img title="Fork" src="https://img.shields.io/github/forks/Dark-Xploit/CypherX?style=social"></a>
-<a href="https://github.com/Lukabrand/SHARK-XMD/watchers"><img title="Watching" src="https://img.shields.io/github/watchers/Dark-Xploit/CypherX?label=Watching&style=social"></a>
+<a href="https://github.com/Lukabrand/SHARK-XMD/stargazers/"><img title="Stars" src="https://img.shields.io/github/stars/Lukabrand/SHARK-XMD?&style=social"></a>
+<a href="https://github.com/Lukabrand/SHARK-XMD/network/members"><img title="Fork" src="https://img.shields.io/github/forks/Lukabrand/SHARK-XMD?style=social"></a>
+<a href="https://github.com/Lukabrand/SHARK-XMD/watchers"><img title="Watching" src="https://img.shields.io/github/watchers/Lukabrand/SHARK-XMD?label=Watching&style=social"></a>
 </p>
 
 
