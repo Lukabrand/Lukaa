@@ -5,6 +5,21 @@ const axios = require('axios');
 const sharp = require('sharp');
 const MENU_IMAGE = 'https://files.catbox.moe/9d8obh.jpeg';
 
+// Portrait image for menu cards; WhatsApp controls the final bubble width.
+async function menuCardImage(botPic) {
+  const url = botPic || MENU_IMAGE;
+  try {
+    const raw = (await axios.get(url, { responseType: 'arraybuffer', timeout: 15000 })).data;
+    const image = await sharp(Buffer.from(raw)).resize(500, 650, {
+      fit: 'contain', background: '#000000'
+    }).jpeg({ quality: 85 }).toBuffer();
+    return image;
+  } catch (error) {
+    console.warn('[MENU IMAGE]', error.message);
+    return { url };
+  }
+}
+
 const activeMenus = new Map();
 const commandList = {};
 let totalCommands = 0;
@@ -78,7 +93,7 @@ keith({
   description: 'Show main menu and command categories',
   filename: __filename
 }, async (from, client, conText) => {
-  const { sender, botname, pushName, reply, prefix, expiryDisplay } = conText;
+  const { sender, botname, pushName, reply, prefix, expiryDisplay, botPic } = conText;
   initializeCommands();
 
   const p = prefix || '.';
@@ -87,7 +102,7 @@ keith({
   const matchedCategory = categories.find(cat => cat.toLowerCase() === arg);
   if (arg && matchedCategory) {
     return client.sendMessage(from, {
-      image: { url: MENU_IMAGE },
+      image: await menuCardImage(botPic),
       caption: getCategoryText(matchedCategory),
       mentions: [sender]
     });
@@ -138,7 +153,7 @@ keith({
   menu += `     ᴘᴏᴡᴇʀᴇᴅ ʙʏ ʟᴜᴋᴀʙʀᴀɴᴅ`;
 
   const card = {
-    image: { url: MENU_IMAGE },
+    image: await menuCardImage(botPic),
     caption: menu,
     mentions: [sender]
   };
@@ -178,7 +193,7 @@ keith({
   });
 
   const card = {
-    image: { url: MENU_IMAGE },
+    image: await menuCardImage(botPic),
     caption: menuText.trim(),
     mentions: [sender]
   };
@@ -290,7 +305,7 @@ ${categories.map((cat, i) => `> │◦➛ ${i + 1}. ${cat}`).join("\n")}
     if (userInput === "0") {
       const quotedMsg = locationQuoted(pushName);
       await client.sendMessage(from, {
-        image: { url: MENU_IMAGE },
+        image: await menuCardImage(botPic),
         caption: menuText,
         mentions: [sender],
         contextInfo: {
@@ -317,7 +332,7 @@ ${categories.map((cat, i) => `> │◦➛ ${i + 1}. ${cat}`).join("\n")}
 
     const quotedMsg = locationQuoted(pushName);
     const categoryMessage = await client.sendMessage(from, {
-      image: { url: MENU_IMAGE },
+      image: await menuCardImage(botPic),
       caption: commandsText,
       mentions: [sender],
       contextInfo: {

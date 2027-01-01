@@ -3,43 +3,55 @@ const axios = require('axios');
 const { sendButtons } = require('gifted-btns');
 const { globalContextInfo } = require('../luka/lib/globalContextInfo');
 
-// Use the configured repository URL instead of a hard-coded repository.
+// Repository card: use the bot's configured repository and image.
 keith({
-  pattern: 'repo',
-  aliases: ['script', 'sc'],
-  description: 'Show repository information',
-  category: 'General',
-  filename: __filename
+  pattern: 'repo', aliases: ['script', 'sc'],
+  description: 'Show repository information', category: 'General', filename: __filename
 }, async (from, client, conText) => {
-  const { mek, botname, ownerName, sourceUrl } = conText;
-  let url;
+  const { mek, botname, ownerName, sourceUrl, botPic, reply } = conText;
   try {
     const parsed = new URL(sourceUrl);
     const parts = parsed.pathname.split('/').filter(Boolean);
     if (parsed.protocol !== 'https:' || parsed.hostname !== 'github.com' || parts.length !== 2) throw new Error('Invalid GitHub repository URL');
-    const owner = parts[0];
-    const repo = parts[1].replace(/\.git$/i, '');
+    const owner = parts[0], repo = parts[1].replace(/\.git$/i, '');
     if (!owner || !repo) throw new Error('Invalid GitHub repository URL');
-    url = `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
-    let data;
+    const url = `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+    let data = null;
     try {
-      const response = await axios.get(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, { timeout: 10000, headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'LUKA-XMD' } });
-      data = response.data;
-    } catch (err) {
-      console.warn('Repo metadata unavailable:', err.message);
+      data = (await axios.get(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, { timeout: 10000, headers: { 'User-Agent': 'LUKA-XMD' } })).data;
+    } catch (err) { console.warn('Repo metadata unavailable:', err.message); }
+    const text = `╭┈〔 *${botname || 'LUKA-XMD'} REPO* 〕\n` +
+      `│✧ Name : ${data?.name || repo}\n` +
+      `│✧ Owner : ${data?.owner?.login || ownerName || owner}\n` +
+      `│✧ Stars : ${data?.stargazers_count ?? 'N/A'} ⭐\n` +
+      `│✧ Forks : ${data?.forks_count ?? 'N/A'} 🍴\n` +
+      `│✧ Size : ${data?.size != null ? data.size + ' KB' : 'N/A'}\n` +
+      `│ _Don't forget_ 🎉\n│ _to fork and star the repo!_ ⭐\n╰─────`;
+    const buttons = [
+      { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: 'Fork Repo', url: url + '/fork', merchant_url: url + '/fork' }) }
+    ];
+    // Optional deployment and pairing URLs; set these in your hosting environment.
+    for (const [label, value] of [['Deploy Free', process.env.DEPLOY_URL], ['Pair Site', process.env.PAIR_URL]]) {
+      if (!value) continue;
+      try { const u = new URL(value); if (u.protocol === 'https:') buttons.push({ name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: label, url: u.href, merchant_url: u.href }) }); } catch (_) {}
     }
-    const text = [
-      `*${botname || 'LUKA-XMD'} REPO*`,
-      `Name: ${data?.name || repo}`,
-      `Owner: ${data?.owner?.login || ownerName || owner}`,
-      ...(data ? [`Stars: ${data.stargazers_count ?? 0}`, `Forks: ${data.forks_count ?? 0}`] : []),
-      `Repository: ${url}`
-    ].join('\n');
-    // Plain text works even when interactive buttons or GitHub API are unavailable.
-    await client.sendMessage(from, { text }, { quoted: mek });
+    const { generateWAMessageFromContent, prepareWAMessageMedia } = require('@whiskeysockets/baileys');
+    const sharp = require('sharp');
+    const interactive = { body: { text }, footer: { text: botname || 'LUKA-XMD' }, nativeFlowMessage: { buttons } };
+    if (botPic) {
+      try {
+        const raw = (await axios.get(botPic, { responseType: 'arraybuffer', timeout: 15000 })).data;
+        const img = await sharp(Buffer.from(raw)).resize(500, 650, { fit: 'contain', background: '#000000' }).jpeg().toBuffer();
+        const media = await prepareWAMessageMedia({ image: img }, { upload: client.waUploadToServer });
+        interactive.header = { hasMediaAttachment: true, imageMessage: media.imageMessage };
+      } catch (err) { console.warn('Repo image unavailable:', err.message); }
+    }
+    const msg = generateWAMessageFromContent(from, { viewOnceMessage: { message: { messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 }, interactiveMessage: interactive } } }, { quoted: mek, userJid: client.user?.id });
+    await client.relayMessage(from, msg.message, { messageId: msg.key.id });
   } catch (err) {
     console.error('Repo command error:', err.message);
-    await client.sendMessage(from, { text: '❌ Weka link sahihi ya GitHub repository kwenye BOT_GURL.' }, { quoted: mek });
+    if (reply) return reply('❌ Repo: ' + err.message);
+    return client.sendMessage(from, { text: '❌ Repo: ' + err.message }, { quoted: mek });
   }
 });
 
