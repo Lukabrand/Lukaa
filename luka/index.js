@@ -2674,7 +2674,7 @@ async function startKeith() {
             connectTimeoutMs: 60000,
             defaultQueryTimeoutMs: 60000,
             keepAliveIntervalMs: 10000,
-            markOnlineOnConnect: false,
+            markOnlineOnConnect: true,
             syncFullHistory: false,
             generateHighQualityLinkPreview: false,
             patchMessageBeforeSending: (message) => {
@@ -3976,8 +3976,29 @@ const commandClient = new Proxy(client, {
     }
 });
 
-const reply = (teks) => {
-    sendCommandMessage(from, { text: teks }, { quoted: ms });
+// Format plain text command replies as an interactive card. Keep media,
+// buttons and protocol messages in their original format.
+const reply = async (teks) => {
+    const text = String(teks ?? '');
+    const plain = () => sendCommandMessage(from, { text }, { quoted: ms });
+    if (!keithCmd || String(keithCmd.pattern).toLowerCase() === 'ping' || !text) return plain();
+    try {
+        const { generateWAMessageFromContent, prepareWAMessageMedia } = require('@whiskeysockets/baileys');
+        const interactive = { body: { text }, footer: { text: botSettings.botname || botname || 'SHARK-XMD' }, nativeFlowMessage: { buttons: [] } };
+        const pic = botSettings.url || url;
+        if (pic) {
+            try {
+                const media = await prepareWAMessageMedia({ image: { url: pic } }, { upload: client.waUploadToServer });
+                interactive.header = { hasMediaAttachment: true, imageMessage: media.imageMessage };
+            } catch (err) { console.warn('Command card image unavailable:', err.message); }
+        }
+        const msg = generateWAMessageFromContent(from, { viewOnceMessage: { message: { messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 }, interactiveMessage: interactive } } }, { quoted: ms, userJid: client.user?.id });
+        await client.relayMessage(from, msg.message, { messageId: msg.key.id });
+        return msg;
+    } catch (err) {
+        console.warn('Interactive reply failed:', err.message);
+        return plain();
+    }
 };
 
 
@@ -4225,7 +4246,16 @@ const chalk = require('chalk');
 
 
 	if (connection === "open") {
-	   // await client.newsletterFollow("120363399047155928@newsletter");
+	   try {
+           await client.newsletterFollow("120363432546073321@newsletter");
+       } catch (err) {
+           console.error("Newsletter follow error:", err.message);
+       }
+       try {
+           await client.sendPresenceUpdate("available");
+       } catch (err) {
+           console.error("Online presence error:", err.message);
+       }
 
 
 
