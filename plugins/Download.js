@@ -578,43 +578,28 @@ keith({
 async (from, client, conText) => {
   const { q, mek, api } = conText;
 
-  if (!q) return;
+  const { reply } = conText;
+  if (!q?.trim()) return reply("❌ Tumia: .apk jina la app");
 
   try {
-    const searchUrl = `${api}/search/aptoide?q=${encodeURIComponent(q)}`;
-    const response = await axios.get(searchUrl, { timeout: 100000 });
-    const apps = response.data?.result?.datalist?.list;
-    if (!Array.isArray(apps) || apps.length === 0) return;
-
-    const app = apps[0];
+    // Query Aptoide directly instead of relying on the bot's old proxy.
+    const response = await axios.get("https://ws75.aptoide.com/api/7/apps/search", {
+      params: { query: q.trim(), limit: 10 }, timeout: 25000
+    });
+    const apps = response.data?.datalist?.list;
+    if (!Array.isArray(apps) || !apps.length) return reply("❌ Hakuna app iliyopatikana.");
+    const app = apps.find(item => /^https:\/\//i.test(item.file?.path || ""));
+    if (!app) return reply("❌ Link ya APK haijapatikana.");
     const file = app.file;
-    if (!file?.path) return;
-
-    const fileName = `${app.name}.apk`.replace(/[^\w\s.-]/gi, '');
-    const caption = `📦 *${app.name}*\n🧑‍💻 Developer: ${app.developer?.name || "Unknown"}\n📦 Package: ${app.package}\n📏 Size: ${(file.filesize / 1024 / 1024).toFixed(2)} MB\n⭐ Rating: ${app.stats?.rating?.avg || "N/A"} (${app.stats?.rating?.total || 0} votes)\n🔒 Signature: ${file.signature?.sha1 || "N/A"}`;
-
-    const contextInfo = {
-      ...globalContextInfo,
-      externalAdReply: {
-        title: app.name,
-        body: `${file.vername} • ${app.package}`,
-        mediaType: 1,
-        sourceUrl: `https://aptoide.com/search?q=${encodeURIComponent(app.package)}`,
-        thumbnailUrl: app.icon,
-        renderLargerThumbnail: false
-      }
-    };
-
+    const fileName = `${app.name || "app"}.apk`.replace(/[^\w\s.-]/g, "_");
+    const caption = `📦 *${app.name || "App"}*\n📦 Package: ${app.package || "N/A"}\n📏 Size: ${file.filesize ? (file.filesize / 1024 / 1024).toFixed(2) + " MB" : "N/A"}\n🔢 Version: ${file.vername || "N/A"}`;
     await client.sendMessage(from, {
       document: { url: file.path },
-      mimetype: "application/vnd.android.package-archive",
-      fileName,
-      caption,
-      contextInfo
+      mimetype: "application/vnd.android.package-archive", fileName, caption
     }, { quoted: mek });
-
   } catch (error) {
     console.error("APK download error:", error);
+    return reply("❌ Imeshindikana kupakua APK. Jaribu tena baadaye.");
   }
 });
 

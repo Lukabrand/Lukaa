@@ -2291,92 +2291,6 @@ keith({
 //========================================================================================================================
 //const { keith } = require('../luka/commandHandler');
 
-keith({
-  pattern: "autoread",
-  aliases: ["readmessages", "setread"],
-  category: "Settings",
-  description: "Manage auto-read settings"
-},
-async (from, client, conText) => {
-  const { reply, q, isSuperUser } = conText;
-
-  if (!isSuperUser) return reply("❌ Owner Only Command!");
-
-  const args = q?.trim().split(/\s+/) || [];
-  const subcommand = args[0]?.toLowerCase();
-  const value = args.slice(1).join(" ");
-
-  const settings = await getAutoReadSettings();
-
-  if (!subcommand) {
-    const status = settings.status ? '✅ ON' : '❌ OFF';
-    const types = settings.chatTypes.length > 0 ? settings.chatTypes.join(', ') : '*No types set*';
-
-    return reply(
-      `*👓 Auto-Read Settings*\n\n` +
-      `🔹 *Status:* ${status}\n` +
-      `🔹 *Chat Types:* ${types}\n\n` +
-      `*🛠 Usage:*\n` +
-      `▸ autoread on/off\n` +
-      `▸ autoread types <private/group/both>\n` +
-      `▸ autoread addtype <type>\n` +
-      `▸ autoread removetype <type>`
-    );
-  }
-
-  switch (subcommand) {
-    case 'on':
-    case 'off': {
-      const newStatus = subcommand === 'on';
-      await updateAutoReadSettings({ status: newStatus });
-      return reply(`✅ Auto-read has been ${newStatus ? 'enabled' : 'disabled'}.`);
-    }
-
-    case 'types': {
-      if (!['private', 'group', 'both'].includes(value)) {
-        return reply('❌ Use "private", "group", or "both".');
-      }
-      const types = value === 'both' ? ['private', 'group'] : [value];
-      await updateAutoReadSettings({ chatTypes: types });
-      return reply(`✅ Auto-read set for: ${types.join(', ')}`);
-    }
-
-    case 'addtype': {
-      if (!['private', 'group'].includes(value)) {
-        return reply('❌ Use "private" or "group".');
-      }
-      if (settings.chatTypes.includes(value)) {
-        return reply(`⚠️ Type ${value} is already included.`);
-      }
-      const updated = [...settings.chatTypes, value];
-      await updateAutoReadSettings({ chatTypes: updated });
-      return reply(`✅ Added ${value} to auto-read types.`);
-    }
-
-    case 'removetype': {
-      if (!['private', 'group'].includes(value)) {
-        return reply('❌ Use "private" or "group".');
-      }
-      if (!settings.chatTypes.includes(value)) {
-        return reply(`⚠️ Type ${value} is not currently included.`);
-      }
-      const updated = settings.chatTypes.filter(t => t !== value);
-      await updateAutoReadSettings({ chatTypes: updated });
-      return reply(`✅ Removed ${value} from auto-read types.`);
-    }
-
-    default:
-      return reply(
-        "❌ Invalid subcommand. Options:\n\n" +
-        `▸ autoread on/off\n` +
-        `▸ autoread types <private/group/both>\n` +
-        `▸ autoread addtype <type>\n` +
-        `▸ autoread removetype <type>`
-      );
-  }
-});
-//========================================================================================================================
-
 
 keith({
   pattern: "autolikestatus",
@@ -2657,3 +2571,25 @@ async (from, client, conText) => {
 });
 //========================================================================================================================
 //========================================================================================================================
+
+// Owner number command
+const { dev } = require('../luka/settings');
+
+keith({ pattern: 'setownernumber', category: 'System', description: 'Set the primary owner number' },
+async (from, client, { reply, sender, mek, q }) => {
+  // Only the current primary owner or the bot account can change this.
+  const numberOf = jid => String(jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
+  const own = numberOf(dev);
+  const senderNumber = numberOf(sender);
+  const botNumber = numberOf(client.user?.id);
+  if (!(senderNumber && senderNumber === own) && !(mek?.key?.fromMe && senderNumber === botNumber))
+    return reply('❌ Primary owner only.');
+  const number = String(q || '').trim().replace(/^\+/, '');
+  if (!/^\d{7,15}$/.test(number)) return reply('Usage: .setownernumber 255XXXXXXXXX');
+  try {
+    const file = require('path').join(__dirname, '../luka/owner-number.txt');
+    await require('fs-extra').writeFile(file + '.tmp', number + '\n', { mode: 0o600 });
+    await require('fs-extra').rename(file + '.tmp', file);
+    return reply('✅ Owner number saved. Restart the bot to apply it.');
+  } catch (err) { return reply('❌ Could not save owner number.'); }
+});

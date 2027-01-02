@@ -1,179 +1,80 @@
 const { keith } = require('../luka/commandHandler');
-const { database } = require('../luka/settings');
-const { DataTypes } = require('sequelize');
-const AdmZip = require('adm-zip');
+const { botGurl } = require('../luka/settings');
+const axios = require('axios');
 const fs = require('fs-extra');
 const path = require('path');
-const axios = require('axios');
-const { getSilvaMdBrand } = require('../luka/lib/branding');
-
-// DB Model for tracking updates
-const UpdateDB = database.define('bot_updates', {
-  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-  current_hash: { type: DataTypes.STRING(40), allowNull: false, defaultValue: 'initial' },
-  last_checked: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
-  status: { type: DataTypes.ENUM('pending', 'updated', 'failed'), allowNull: false, defaultValue: 'updated' }
-}, {
-  timestamps: false,
-  freezeTableName: true
-});
-
-// DB Operations
-async function initializeUpdateDB() {
-  await UpdateDB.sync();
-  await UpdateDB.findOrCreate({
-    where: { id: 1 },
-    defaults: {
-      current_hash: 'initial',
-      last_checked: new Date(),
-      status: 'updated'
-    }
-  });
+const AdmZip = require('adm-zip');
+const crypto = require('crypto');
+const root = path.resolve(__dirname, '..');
+const state = path.join(root, 'luka', 'update-state.json');
+let busy = false;
+function repoFromUrl(value) {
+  const m = String(value || '').match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/i);
+  if (!m) throw new Error('Set BOT_GURL to your GitHub repository URL.');
+  return `${m[1]}/${m[2]}`;
 }
-
-async function getCurrentHash() {
-  const record = await UpdateDB.findByPk(1);
-  return record?.current_hash || 'initial';
-}
-
-async function setCurrentHash(hash) {
-  return await UpdateDB.update({
-    current_hash: hash,
-    last_checked: new Date(),
-    status: 'updated'
-  }, { where: { id: 1 } });
-}
-
-// File Sync with preservation rules
-async function syncFiles(source, target) {
-  const preserveFiles = ['app.json', 'set.env'];
-  const preserveFolders = ['backups', 'logs'];
-
-  const items = await fs.readdir(source);
-
-  for (const item of items) {
-    if (preserveFiles.includes(item)) continue;
-    if (preserveFolders.includes(item)) continue;
-
-    const srcPath = path.join(source, item);
-    const destPath = path.join(target, item);
-    const stat = await fs.lstat(srcPath);
-
-    if (stat.isDirectory()) {
-      await fs.ensureDir(destPath);
-      await syncFiles(srcPath, destPath);
-    } else {
-      await fs.copy(srcPath, destPath);
-    }
-  }
-}
-
-// Update Command
-keith({
-  pattern: "update",
-  aliases: ["upgrade", "sync"],
-  description: `Update ${getSilvaMdBrand()} from remote repository`,
-  category: "System",
-  filename: __filename,
-  reaction: "🔄"
-}, async (from, client, conText) => {
-  const { reply, isSuperUser, mek } = conText;
-
-  if (!isSuperUser) return reply("❌ Owner-only command");
-
-  // Send initial message and get its key
-  const sent = await client.sendMessage(from, { text: "🔍 Checking for updates..." });
-  const statusKey = sent.key;
-
+keith({ pattern: 'update', aliases: ['upgrade', 'sync'], category: 'System', description: 'Update from configured GitHub repository' },
+async (from, client, { reply, isSuperUser }) => {
+  if (!isSuperUser) return reply('❌ Owner only.');
+  if (busy) return reply('⚠️ Update already running.');
+  busy = true;
+  let temp;
   try {
-    const repo = "SilvaTechB/SHARK-XMD-bot";
-    const { data: commit } = await axios.get(
-      `https://api.github.com/repos/${repo}/commits/main`,
-      { timeout: 8000 }
-    );
-
-    const currentHash = await getCurrentHash();
-    if (commit.sha === currentHash) {
-      await client.sendMessage(from, {
-        text: "✅ Already running the latest version!",
-        edit: statusKey
-      });
-      return;
+    const repo = repoFromUrl(process.env.UPDATE_REPO_URL || botGurl);
+    const branch = process.env.UPDATE_BRANCH || 'main';
+    await reply('🔍 Checking updates...');
+    const { data: commit } = await axios.get(`https://api.github.com/repos/${repo}/commits/${encodeURIComponent(branch)}`, { timeout: 20000 });
+    if (!/^[a-f0-9]{40}$/i.test(commit.sha)) throw new Error('Invalid commit.');
+    const previous = await fs.readJson(state).catch(() => ({}));
+    if (previous.repo === repo && previous.sha === commit.sha) return await reply('✅ Already up to date.');
+    const { data } = await axios.get(`https://api.github.com/repos/${repo}/zipball/${commit.sha}`, { responseType: 'arraybuffer', timeout: 120000 });
+    const zip = new AdmZip(Buffer.from(data));
+    const entries = zip.getEntries();
+    const top = entries[0]?.entryName.split('/')[0];
+    if (!top) throw new Error('Empty archive.');
+    temp = path.join(root, '.update-' + crypto.randomBytes(8).toString('hex'));
+    await fs.ensureDir(temp);
+    const preserve = new Set(['.git','node_modules','backups','logs','set.env','.env','database.db','database.db-wal','database.db-shm','app.json','owner-number.txt','update-state.json','session','sessions']);
+    const files = [];
+    for (const e of entries) {
+      const parts = e.entryName.split('/');
+      if (parts[0] !== top || parts.some(p => p === '..' || p === '.' || p.includes('\\'))) throw new Error('Invalid archive path.');
+      const rel = parts.slice(1).filter(Boolean);
+      if (!rel.length || rel.some(p => preserve.has(p) || p.startsWith('.update-'))) continue;
+      if (e.isDirectory) continue;
+      if (((e.header.attr >>> 16) & 0xf000) === 0xa000) throw new Error('Archive contains a symlink.');
+      const dest = path.join(root, ...rel);
+      const staged = path.join(temp, ...rel);
+      await fs.ensureDir(path.dirname(staged));
+      await fs.writeFile(staged, e.getData());
+      files.push({ dest, staged, rel });
     }
-
-    // Download update
-    await client.sendMessage(from, {
-      text: "⬇️ Downloading update...",
-      edit: statusKey
-    });
-
-    const zipUrl = `https://github.com/${repo}/archive/${commit.sha}.zip`;
-    const zipPath = path.join(__dirname, '..', 'temp_update.zip');
-    const writer = fs.createWriteStream(zipPath);
-
-    const response = await axios({
-      url: zipUrl,
-      method: 'GET',
-      responseType: 'stream',
-      timeout: 30000
-    });
-
-    response.data.pipe(writer);
-    await new Promise((resolve, reject) => {
-      writer.on('finish', resolve);
-      writer.on('error', reject);
-    });
-
-    // Extract files
-    await client.sendMessage(from, {
-      text: "📦 Extracting files...",
-      edit: statusKey
-    });
-
-    const extractPath = path.join(__dirname, '..', 'temp_extract');
-    const zip = new AdmZip(zipPath);
-    zip.extractAllTo(extractPath, true);
-
-    const extractedFolder = fs.readdirSync(extractPath)
-      .find(name => name.startsWith('Keith-'));
-    const updateSrc = path.join(extractPath, extractedFolder);
-
-    // Apply update
-    await client.sendMessage(from, {
-      text: "🔄 Applying update (preserving settings)...",
-      edit: statusKey
-    });
-
-    await syncFiles(updateSrc, path.join(__dirname, '..'));
-    await setCurrentHash(commit.sha);
-
-    // Cleanup
-    await client.sendMessage(from, {
-      text: "🧹 Cleaning up temporary files...",
-      edit: statusKey
-    });
-
-    fs.unlinkSync(zipPath);
-    fs.removeSync(extractPath);
-
-    // Complete
-    await client.sendMessage(from, {
-      text: "✅ Update complete! Restarting in 3 seconds...",
-      edit: statusKey
-    });
-
-    setTimeout(() => {
-      process.exit(0);
-    }, 3000);
-
+    if (!files.some(f => f.rel.join('/') === 'package.json')) throw new Error('Repository is not a bot project.');
+    const backup = path.join(root, 'backups', 'update-' + Date.now());
+    for (const f of files) {
+      // Do not follow existing symlinks when writing.
+      let current = root;
+      for (const part of f.rel) {
+        current = path.join(current, part);
+        const st = await fs.lstat(current).catch(() => null);
+        if (st?.isSymbolicLink()) throw new Error('Symlink in destination.');
+      }
+      if (await fs.pathExists(f.dest)) {
+        const b = path.join(backup, ...f.rel);
+        await fs.ensureDir(path.dirname(b));
+        await fs.copy(f.dest, b);
+      }
+    }
+    for (const f of files) {
+      await fs.ensureDir(path.dirname(f.dest));
+      await fs.copy(f.staged, f.dest);
+    }
+    await fs.writeJson(state, { repo, sha: commit.sha });
+    await reply('✅ Update installed. Restart the bot. If dependencies changed, run npm install first.');
   } catch (err) {
-    console.error("❗ Update failed:", err);
-    await client.sendMessage(from, {
-      text: `❌ Update failed: ${err.message}`,
-      edit: statusKey
-    });
+    await reply('❌ Update failed: ' + err.message + ' (check backups if copying had started).');
+  } finally {
+    if (temp) await fs.remove(temp).catch(() => {});
+    busy = false;
   }
 });
-
-// Initialize DB
-initializeUpdateDB().catch(console.error);
