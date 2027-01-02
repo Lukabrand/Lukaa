@@ -3937,25 +3937,41 @@ const contactMessage = {
 	    },
 	};
 
+// Text-only command cards. Media commands retain their original payloads.
+const sendTextCard = async (jid, text, options = {}) => {
+    try {
+        const { generateWAMessageFromContent } = require('@whiskeysockets/baileys');
+        const name = botSettings.botname || getSilvaMdBrand();
+        const card = {
+            header: { title: name, hasMediaAttachment: false },
+            body: { text: String(text) },
+            nativeFlowMessage: { buttons: [] }
+        };
+        const msg = generateWAMessageFromContent(jid, {
+            viewOnceMessage: { message: {
+                messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+                interactiveMessage: card
+            } }
+        }, { ...options, userJid: client.user?.id });
+        await client.relayMessage(jid, msg.message, { messageId: msg.key.id });
+        return msg;
+    } catch (err) {
+        console.warn('Text card failed:', err.message);
+        return client.sendMessage(jid, { text: String(text) }, options);
+    }
+};
+
 const sendCommandMessage = async (jid, message, options) => {
-    if (!message || typeof message !== 'object' || Array.isArray(message)) {
+    if (!message || typeof message !== 'object' || Array.isArray(message))
         return client.sendMessage(jid, message, options);
-    }
-
-    // Reactions, deletes, and edits are protocol/control messages, not user-facing
-    // command replies, so leave them unchanged.
-    const isControlMessage = message.react || message.delete || message.edit || message.protocolMessage;
-    if (isControlMessage) {
+    if (message.react || message.delete || message.edit || message.protocolMessage)
         return client.sendMessage(jid, message, options);
+    const commandName = String(keithCmd?.pattern || '').toLowerCase();
+    if (typeof message.text === 'string' && !['menu', 'repo'].includes(commandName)) {
+        // Do not attach newsletter or ad previews to text replies.
+        return sendTextCard(jid, message.text, options || { quoted: ms });
     }
-
-    return client.sendMessage(jid, {
-        ...message,
-        contextInfo: {
-            ...(message.contextInfo || {}),
-            ...globalContextInfo
-        }
-    }, options);
+    return client.sendMessage(jid, message, options);
 };
 
 const commandClient = new Proxy(client, {
@@ -3966,35 +3982,13 @@ const commandClient = new Proxy(client, {
     }
 });
 
-// Format plain text command replies as an interactive card. Keep media,
-// buttons and protocol messages in their original format.
 const reply = async (teks) => {
     const text = String(teks ?? '');
-    const plain = () => sendCommandMessage(from, { text }, { quoted: ms });
-    if (!keithCmd || String(keithCmd.pattern).toLowerCase() === 'ping' || !text) return plain();
-    try {
-        const { generateWAMessageFromContent, prepareWAMessageMedia } = require('@whiskeysockets/baileys');
-        // Settings/control replies are text-only; keep media cards for visual commands.
-        // Ordinary reply() messages use a text-only interactive card.
-        // Commands that explicitly send media (e.g. menu and repo) are unaffected.
-        const textCard = {
-            body: { text },
-            footer: { text: botSettings.botname || botname || 'SHARK-XMD' },
-            nativeFlowMessage: { buttons: [] }
-        };
-        const cardMsg = generateWAMessageFromContent(from, {
-            viewOnceMessage: { message: {
-                messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
-                interactiveMessage: textCard
-            } }
-        }, { userJid: client.user?.id });
-        await client.relayMessage(from, cardMsg.message, { messageId: cardMsg.key.id });
-        return cardMsg;
-    } catch (err) {
-        console.warn('Interactive reply failed:', err.message);
-        return client.sendMessage(from, { text });
-    }
+    if (!keithCmd || !text || ['menu', 'repo'].includes(String(keithCmd.pattern).toLowerCase()))
+        return client.sendMessage(from, { text }, { quoted: ms });
+    return sendTextCard(from, text, { quoted: ms });
 };
+
 
 
 
