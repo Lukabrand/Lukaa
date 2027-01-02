@@ -1,37 +1,35 @@
 const { keith } = require('../luka/commandHandler');
 const { randomUUID } = require('crypto');
-const { prepareWAMessageMedia, generateWAMessageFromContent, proto } = require('@whiskeysockets/baileys');
+const { prepareWAMessageMedia } = require('@whiskeysockets/baileys');
 const axios = require('axios');
 const sharp = require('sharp');
-const MENU_IMAGE = 'https://files.catbox.moe/9d8obh.jpeg';
+const { loadBotImage } = require('../luka/lib/loadBotImage');
 
 // Portrait image for menu cards; WhatsApp controls the final bubble width.
-// Prefer the configured image; keep a local generated fallback if the host fails.
-async function menuCardImage(botPic, botname) {
-  for (const url of [...new Set([MENU_IMAGE, botPic].filter(Boolean))]) {
-    try {
-      const raw = (await axios.get(url, { responseType: 'arraybuffer', timeout: 10000 })).data;
-      return await sharp(Buffer.from(raw)).resize(500, 500, { fit: 'contain', background: '#000000' }).jpeg().toBuffer();
-    } catch (error) { console.warn('[MENU IMAGE]', error.message); }
-  }
-  const name = String(botname || 'SHARK-XMD').replace(/[<>&"']/g, '');
-  const svg = `<svg width="500" height="500"><rect width="500" height="500" fill="#14243b"/><circle cx="250" cy="205" r="110" fill="#1675b8"/><text x="250" y="230" font-size="70" text-anchor="middle" fill="white">S</text><text x="250" y="390" font-size="32" text-anchor="middle" fill="white">${name}</text></svg>`;
-  return sharp(Buffer.from(svg)).jpeg().toBuffer();
-}
-
+// Send a square media header through the same interactive flow as .repo.
 async function sendMenuCard(client, from, { text, botPic, sender, botname, quoted }) {
-  const image = await menuCardImage(botPic, botname);
-  const media = await prepareWAMessageMedia({ image }, { upload: client.waUploadToServer });
-  const interactive = proto.Message.InteractiveMessage.create({
-    header: proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: true, imageMessage: media.imageMessage }),
-    body: proto.Message.InteractiveMessage.Body.create({ text }),
-    footer: proto.Message.InteractiveMessage.Footer.create({ text: botname || 'SHARK-XMD' }),
-    nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({ buttons: [] }),
-    contextInfo: { mentionedJid: sender ? [sender] : [] }
-  });
-  const msg = generateWAMessageFromContent(from, { viewOnceMessage: { message: { interactiveMessage: interactive } } }, { userJid: client.user.id, quoted });
-  await client.relayMessage(from, msg.message, { messageId: msg.key.id, additionalNodes });
-  return msg;
+  const { generateWAMessageFromContent } = require('@whiskeysockets/baileys');
+  try {
+    const image = await loadBotImage(botPic);
+    const media = await prepareWAMessageMedia({ image }, { upload: client.waUploadToServer });
+    const interactive = {
+      header: { hasMediaAttachment: true, imageMessage: media.imageMessage },
+      body: { text }, footer: { text: botname || 'SHARK-XMD' },
+      nativeFlowMessage: { buttons: [] },
+      contextInfo: { mentionedJid: sender ? [sender] : [] }
+    };
+    const msg = generateWAMessageFromContent(from, {
+      viewOnceMessage: { message: {
+        messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+        interactiveMessage: interactive
+      } }
+    }, { quoted, userJid: client.user?.id });
+    await client.relayMessage(from, msg.message, { messageId: msg.key.id });
+    return msg;
+  } catch (error) {
+    console.error('[MENU CARD]', error.message);
+    return client.sendMessage(from, { text, mentions: sender ? [sender] : [] }, { quoted });
+  }
 }
 
 const activeMenus = new Map();
@@ -194,8 +192,8 @@ keith({
 
   return sendMenuCard(client, from, { text: menuText.trim(), botPic, sender, botname, quoted: conText.mek });
   try {
-    const imgUrl = botPic || 'https://files.catbox.moe/placeholder.jpg';
-    const rawBuf = (await axios.get(imgUrl, { responseType: 'arraybuffer', timeout: 60000 })).data;
+    const imgUrl = botPic;
+    const rawBuf = await loadBotImage(imgUrl);
 
     const resized = await sharp(Buffer.from(rawBuf))
       .resize(736, 1308, { fit: 'cover', position: 'center' }) // Match the original aspect ratio
