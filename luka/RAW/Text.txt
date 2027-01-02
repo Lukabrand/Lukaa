@@ -1,4 +1,4 @@
-‼️ **LUKA-XMD BOT UPDATE ALERT** ‼️
+‼️ **SHARK-XMD BOT UPDATE ALERT** ‼️
 
 Hello everyone! 👋
 
@@ -6,7 +6,7 @@ First, apologies for the delay. I know many of you were expecting the latest LUK
 
 The good news is that the update is coming! 🔥 Hopefully, I'll be releasing it tonight, so keep checking our GitHub repository and sync your fork whenever a new update drops.
 
-🔗 GitHub: https://github.com/Lukabrand/LUKA-XMD-bot
+🔗 GitHub: https://github.com/Lukabrand/SHARK-XMD-bot
 
 **What's coming in this update?**
 A lot of improvements and fixes have been made, including:
@@ -15,25 +15,25 @@ A lot of improvements and fixes have been made, including:
 - Improved bot stability.
 - More enhancements to make your experience better.
 
-🚀 **IMPORTANT: LUKA-XMD BOT V4**
+🚀 **IMPORTANT: SHARK-XMD BOT V4**
 
-As communicated in our previous update, LUKA-XMD Bot is transitioning to V4 with a new, shorter session format.
+As communicated in our previous update, SHARK-XMD Bot is transitioning to V4 with a new, shorter session format.
 
 If you already have a running bot, please don't renew your existing session. Allow it to expire or deploy a fresh instance.
 
 **For Silva Host users:**
-No worries! Simply deploy your bot through our hosting platform, and you'll automatically get the latest available LUKA-XMD Bot version.
+No worries! Simply deploy your bot through our hosting platform, and you'll automatically get the latest available SHARK-XMD Bot version.
 
 **For panel and self-hosted users:**
 Download the latest ZIP file from the GitHub repository and redeploy your bot to access the latest changes.
 
 ⚠️ **A QUICK REMINDER**
 
-Please ensure your phone number is updated in your Silva Host profile. This helps our admin team identify and assist you whenever you need support.
+Please ensure your phone number is updated in your Luka Host profile. This helps our admin team identify and assist you whenever you need support.
 
 Our hosting AI chatbot is also available to help you troubleshoot issues. If it cannot resolve your problem, it escalates your message to the appropriate admin for assistance.
 
-🌐 **SILVA HOST – DEPLOY FASTER. SCALE SMARTER.**
+🌐 **LUKA HOST – DEPLOY FASTER. SCALE SMARTER.**
 
 Looking for reliable bot hosting? Silva Host is here to make deployment easier.
 
@@ -45,14 +45,14 @@ Enjoy:
 - A platform built with developers in mind.
 
 Visit us:
-🌍 https://host.silvatech.co.ke
+🌍 https://host.lukatech.co.tz
 
-Alternative: https://host.silvatech.co.ke
+Alternative: https://host.lukatech.co.tz
 
 🔥 **One ecosystem. Endless possibilities.**
 
 Thank you for being part of the LUKA-XMD Bot community. Your patience, support, and feedback keep us improving.
 
-**Powered by Silva Tech Nexus.**
+**ᴘᴏᴡᴇʀᴇᴅ ʙʏ ʟᴜᴋᴀʙʀᴀɴᴅ.**
 
-— Silva Tech Nexus Team
+— ʟᴜᴋᴀʙʀᴀɴᴅ ᴛᴇᴀᴍ
