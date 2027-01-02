@@ -3949,9 +3949,13 @@ const sendCommandMessage = async (jid, message, options) => {
         return client.sendMessage(jid, message, options);
     }
 
-    // Do not attach a global newsletter/preview to every command reply.
-    // Preserve explicitly requested media and per-command context.
-    return client.sendMessage(jid, message, options);
+    return client.sendMessage(jid, {
+        ...message,
+        contextInfo: {
+            ...(message.contextInfo || {}),
+            ...globalContextInfo
+        }
+    }, options);
 };
 
 const commandClient = new Proxy(client, {
@@ -3967,14 +3971,9 @@ const commandClient = new Proxy(client, {
 const reply = async (teks) => {
     const text = String(teks ?? '');
     const plain = () => sendCommandMessage(from, { text }, { quoted: ms });
-    // Settings are text-only: do not attach newsletter previews or quote media.
-    if (String(keithCmd?.category || '').toLowerCase() === 'settings') {
-        return client.sendMessage(from, { text });
-    }
     if (!keithCmd || String(keithCmd.pattern).toLowerCase() === 'ping' || !text) return plain();
     try {
         const { generateWAMessageFromContent, prepareWAMessageMedia } = require('@whiskeysockets/baileys');
-        const interactive = { body: { text }, footer: { text: botSettings.botname || botname || 'SHARK-XMD' }, nativeFlowMessage: { buttons: [] } };
         // Settings/control replies are text-only; keep media cards for visual commands.
         // Ordinary reply() messages use a text-only interactive card.
         // Commands that explicitly send media (e.g. menu and repo) are unaffected.
