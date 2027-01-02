@@ -1,6 +1,6 @@
 const { keith } = require('../luka/commandHandler');
 const { randomUUID } = require('crypto');
-const { prepareWAMessageMedia } = require('@whiskeysockets/baileys');
+const { prepareWAMessageMedia, generateWAMessageFromContent, proto } = require('@whiskeysockets/baileys');
 const axios = require('axios');
 const sharp = require('sharp');
 const MENU_IMAGE = 'https://files.catbox.moe/9d8obh.jpeg';
@@ -8,7 +8,7 @@ const MENU_IMAGE = 'https://files.catbox.moe/9d8obh.jpeg';
 // Portrait image for menu cards; WhatsApp controls the final bubble width.
 // Prefer the configured image; keep a local generated fallback if the host fails.
 async function menuCardImage(botPic, botname) {
-  for (const url of [...new Set([botPic, MENU_IMAGE].filter(Boolean))]) {
+  for (const url of [...new Set([MENU_IMAGE, botPic].filter(Boolean))]) {
     try {
       const raw = (await axios.get(url, { responseType: 'arraybuffer', timeout: 10000 })).data;
       return await sharp(Buffer.from(raw)).resize(500, 500, { fit: 'contain', background: '#000000' }).jpeg().toBuffer();
@@ -21,7 +21,17 @@ async function menuCardImage(botPic, botname) {
 
 async function sendMenuCard(client, from, { text, botPic, sender, botname, quoted }) {
   const image = await menuCardImage(botPic, botname);
-  return client.sendMessage(from, { image, caption: text, mentions: sender ? [sender] : [] }, { quoted });
+  const media = await prepareWAMessageMedia({ image }, { upload: client.waUploadToServer });
+  const interactive = proto.Message.InteractiveMessage.create({
+    header: proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: true, imageMessage: media.imageMessage }),
+    body: proto.Message.InteractiveMessage.Body.create({ text }),
+    footer: proto.Message.InteractiveMessage.Footer.create({ text: botname || 'SHARK-XMD' }),
+    nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({ buttons: [] }),
+    contextInfo: { mentionedJid: sender ? [sender] : [] }
+  });
+  const msg = generateWAMessageFromContent(from, { viewOnceMessage: { message: { interactiveMessage: interactive } } }, { userJid: client.user.id, quoted });
+  await client.relayMessage(from, msg.message, { messageId: msg.key.id, additionalNodes });
+  return msg;
 }
 
 const activeMenus = new Map();

@@ -1,5 +1,6 @@
 const { keith } = require('../luka/commandHandler');
 const axios = require('axios');
+const { prepareWAMessageMedia, generateWAMessageFromContent, proto } = require('@whiskeysockets/baileys');
 const { sendButtons } = require('gifted-btns');
 const { globalContextInfo } = require('../luka/lib/globalContextInfo');
 
@@ -37,7 +38,7 @@ keith({
     }
     const sharp = require('sharp');
     let image;
-    for (const pic of [...new Set([botPic, 'https://files.catbox.moe/9d8obh.jpeg'].filter(Boolean))]) {
+    for (const pic of [...new Set(['https://files.catbox.moe/9d8obh.jpeg', botPic].filter(Boolean))]) {
       try {
         const raw = (await axios.get(pic, { responseType: 'arraybuffer', timeout: 10000 })).data;
         image = await sharp(Buffer.from(raw)).resize(500, 500, { fit: 'contain', background: '#000000' }).jpeg().toBuffer();
@@ -49,7 +50,15 @@ keith({
       const svg = `<svg width="500" height="500"><rect width="500" height="500" fill="#14243b"/><text x="250" y="250" font-size="32" text-anchor="middle" fill="white">${name}</text></svg>`;
       image = await sharp(Buffer.from(svg)).jpeg().toBuffer();
     }
-    await client.sendMessage(from, { image, caption: text + '\n\nRepo: ' + url }, { quoted: mek });
+    const media = await prepareWAMessageMedia({ image }, { upload: client.waUploadToServer });
+    const interactive = proto.Message.InteractiveMessage.create({
+      header: proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: true, imageMessage: media.imageMessage }),
+      body: proto.Message.InteractiveMessage.Body.create({ text: text + '\n\nRepo: ' + url }),
+      footer: proto.Message.InteractiveMessage.Footer.create({ text: botname || 'SHARK-XMD' }),
+      nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({ buttons })
+    });
+    const msg = generateWAMessageFromContent(from, { viewOnceMessage: { message: { interactiveMessage: interactive } } }, { userJid: client.user.id, quoted: mek });
+    await client.relayMessage(from, msg.message, { messageId: msg.key.id, additionalNodes: [{ tag: 'biz', attrs: {}, content: [{ tag: 'interactive', attrs: { type: 'native_flow', v: '1' }, content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }] }] }] });
   } catch (err) {
     console.error('Repo command error:', err.message);
     if (reply) return reply('❌ Repo: ' + err.message);
