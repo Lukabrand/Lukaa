@@ -3,14 +3,15 @@ const { randomUUID } = require('crypto');
 const { prepareWAMessageMedia } = require('@whiskeysockets/baileys');
 const axios = require('axios');
 const sharp = require('sharp');
-const { loadBotImage } = require('../luka/lib/loadBotImage');
+const { getSettings } = require('../luka/database/settings');
 
 // Portrait image for menu cards; WhatsApp controls the final bubble width.
 // Send a square media header through the same interactive flow as .repo.
 async function sendMenuCard(client, from, { text, botPic, sender, botname, quoted }) {
   const { generateWAMessageFromContent } = require('@whiskeysockets/baileys');
   try {
-    const image = await loadBotImage(botPic);
+    const settings = await getSettings();
+    const image = { url: settings.url || botPic };
     const media = await prepareWAMessageMedia({ image }, { upload: client.waUploadToServer });
     const interactive = {
       header: { hasMediaAttachment: true, imageMessage: media.imageMessage },
@@ -28,7 +29,7 @@ async function sendMenuCard(client, from, { text, botPic, sender, botname, quote
     return msg;
   } catch (error) {
     console.error('[MENU CARD]', error.message);
-    return client.sendMessage(from, { text, mentions: sender ? [sender] : [] }, { quoted });
+    return client.sendMessage(from, { text: '❌ Picha ya menu imeshindwa kupakiwa: ' + error.message }, { quoted });
   }
 }
 
@@ -193,7 +194,7 @@ keith({
   return sendMenuCard(client, from, { text: menuText.trim(), botPic, sender, botname, quoted: conText.mek });
   try {
     const imgUrl = botPic;
-    const rawBuf = await loadBotImage(imgUrl);
+    const rawBuf = Buffer.from((await axios.get(imgUrl, { responseType: 'arraybuffer', timeout: 20000 })).data);
 
     const resized = await sharp(Buffer.from(rawBuf))
       .resize(736, 1308, { fit: 'cover', position: 'center' }) // Match the original aspect ratio

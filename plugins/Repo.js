@@ -2,6 +2,7 @@ const { keith } = require('../luka/commandHandler');
 const axios = require('axios');
 const { sendButtons } = require('gifted-btns');
 const { globalContextInfo } = require('../luka/lib/globalContextInfo');
+const { getSettings } = require('../luka/database/settings');
 
 // Repository card: use the bot's configured repository and image.
 keith({
@@ -38,13 +39,13 @@ keith({
     const { generateWAMessageFromContent, prepareWAMessageMedia } = require('@whiskeysockets/baileys');
     const sharp = require('sharp');
     const interactive = { body: { text }, footer: { text: botname || 'LUKA-XMD' }, nativeFlowMessage: { buttons } };
-    if (botPic) {
+    {
       try {
-        const { loadBotImage } = require('../luka/lib/loadBotImage');
-        const img = await loadBotImage(botPic);
+        const settings = await getSettings();
+        const img = { url: settings.url || botPic };
         const media = await prepareWAMessageMedia({ image: img }, { upload: client.waUploadToServer });
         interactive.header = { hasMediaAttachment: true, imageMessage: media.imageMessage };
-      } catch (err) { console.warn('Repo image unavailable:', err.message); }
+      } catch (err) { console.error('Repo image unavailable:', err.message); throw new Error('Picha ya repo imeshindwa kupakiwa: ' + err.message); }
     }
     const msg = generateWAMessageFromContent(from, { viewOnceMessage: { message: { messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 }, interactiveMessage: interactive } } }, { quoted: mek, userJid: client.user?.id });
     await client.relayMessage(from, msg.message, { messageId: msg.key.id });
