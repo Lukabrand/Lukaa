@@ -18,8 +18,8 @@ keith({
     const url = `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
     let data = null;
     try {
-      data = (await axios.get(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, { timeout: 10000, headers: { 'User-Agent': 'LUKA-XMD' } })).data;
-    } catch (err) { console.warn('Repo metadata unavailable:', err.message); }
+      data = (await axios.get(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, { timeout: 10000, headers: { 'User-Agent': 'SHARK-XMD', 'Accept': 'application/vnd.github+json' } })).data;
+    } catch (err) { console.warn('Repo metadata unavailable:', err.response?.status || err.message);  }
     const text = `╭┈〔 *${botname || 'LUKA-XMD'} REPO* 〕\n` +
       `│✧ Name : ${data?.name || repo}\n` +
       `│✧ Owner : ${data?.owner?.login || ownerName || owner}\n` +
@@ -29,7 +29,8 @@ keith({
       `│ _Don't forget_ 🎉\n│ _to fork and star the repo!_ ⭐\n╰─────`;
     const makeUrlButton = (label, target) => ({ name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: label, url: target, merchant_url: target }) });
     const deployUrl = process.env.DEPLOY_URL || `https://heroku.com/deploy?template=${encodeURIComponent(url)}`;
-    const pairUrl = process.env.PAIR_URL || process.env.PUBLIC_BOT_URL;
+    const publicHost = process.env.RENDER_EXTERNAL_URL || (process.env.RAILWAY_PUBLIC_DOMAIN && `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`) || (process.env.HEROKU_APP_NAME && `https://${process.env.HEROKU_APP_NAME}.herokuapp.com`);
+    const pairUrl = process.env.PAIR_URL || process.env.PUBLIC_BOT_URL || publicHost || 'https://host.Lukatech.co.tz';
     const buttons = [makeUrlButton('Deploy Free', deployUrl), makeUrlButton('Fork Repo', url + '/fork')];
     if (pairUrl) {
       try { const u = new URL(pairUrl); if (u.protocol === 'https:') buttons.push(makeUrlButton('Pair Site', u.href)); } catch (_) {}
@@ -40,7 +41,7 @@ keith({
     if (botPic) {
       try {
         const raw = (await axios.get(botPic, { responseType: 'arraybuffer', timeout: 15000 })).data;
-        const img = await sharp(Buffer.from(raw)).resize(500, 650, { fit: 'contain', background: '#000000' }).jpeg().toBuffer();
+        const img = await sharp(Buffer.from(raw)).resize(500, 500, { fit: 'contain', background: '#000000' }).jpeg().toBuffer();
         const media = await prepareWAMessageMedia({ image: img }, { upload: client.waUploadToServer });
         interactive.header = { hasMediaAttachment: true, imageMessage: media.imageMessage };
       } catch (err) { console.warn('Repo image unavailable:', err.message); }
