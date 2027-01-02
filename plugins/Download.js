@@ -303,9 +303,9 @@ keith({
   description: "Download Video from Youtube"
 },
 async (from, client, conText) => {
-  const { q, mek, api, contactMessage } = conText;
+  const { q, mek, api, reply } = conText;
 
-  if (!q) return;
+  if (!q) return reply("❌ Tumia: .video jina au link ya YouTube");
 
   try {
     let videoUrl;
@@ -314,21 +314,21 @@ async (from, client, conText) => {
     if (q.match(/(youtube\.com|youtu\.be)/i)) {
       videoUrl = q;
       const videoId = videoUrl.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i)?.[1];
-      if (!videoId) return;
+      if (!videoId) return reply("❌ Link ya YouTube si sahihi.");
       videoTitle = "YouTube Video";
     } else {
       const searchResponse = await axios.get(`${api}/search/yts?query=${encodeURIComponent(q)}`);
       const videos = searchResponse.data?.result;
-      if (!Array.isArray(videos) || videos.length === 0) return;
+      if (!Array.isArray(videos) || videos.length === 0) return reply("❌ Hakuna video iliyopatikana.");
 
       const firstVideo = videos[0];
       videoUrl = firstVideo.url;
       videoTitle = firstVideo.title;
     }
 
-    const downloadResponse = await axios.get(`${api}/download/video?url=${encodeURIComponent(videoUrl)}`);
+    const downloadResponse = await axios.get(`${api}/download/video?url=${encodeURIComponent(videoUrl)}`, { timeout: 60000 });
     const downloadUrl = downloadResponse.data?.result;
-    if (!downloadUrl) return;
+    if (!downloadUrl) return reply("❌ API haijatoa link ya video.");
 
     const fileName = `${videoTitle}.mp4`.replace(/[^\w\s.-]/gi, '');
 
@@ -336,16 +336,17 @@ async (from, client, conText) => {
       video: { url: downloadUrl },
       mimetype: "video/mp4",
       fileName
-    }, { quoted: contactMessage });
+    }, { quoted: mek });
 
     await client.sendMessage(from, {
       document: { url: downloadUrl },
       mimetype: "video/mp4",
       fileName
-    }, { quoted: contactMessage });
+    }, { quoted: mek });
 
   } catch (error) {
-    console.error("Error during download process:", error);
+    console.error("Video download error:", error.message);
+    return reply("❌ Video imeshindikana: " + error.message);
   }
 });
 
