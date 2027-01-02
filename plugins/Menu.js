@@ -2,6 +2,7 @@ const { keith } = require('../luka/commandHandler');
 const { randomUUID } = require('crypto');
 const { prepareWAMessageMedia } = require('@whiskeysockets/baileys');
 const axios = require('axios');
+const sharp = require('sharp');
 const MENU_IMAGE = 'https://files.catbox.moe/9d8obh.jpeg';
 
 // Portrait image for menu cards; WhatsApp controls the final bubble width.
@@ -9,7 +10,10 @@ async function menuCardImage(botPic) {
   const url = botPic || MENU_IMAGE;
   try {
     const raw = (await axios.get(url, { responseType: 'arraybuffer', timeout: 15000 })).data;
-    return Buffer.from(raw);
+    const image = await sharp(Buffer.from(raw)).resize(500, 500, {
+      fit: 'contain', background: '#000000'
+    }).jpeg({ quality: 85 }).toBuffer();
+    return image;
   } catch (error) {
     console.warn('[MENU IMAGE]', error.message);
     return { url };
@@ -20,15 +24,10 @@ async function menuCardImage(botPic) {
 async function sendMenuCard(client, from, { text, botPic, sender, botname, quoted }) {
   const { generateWAMessageFromContent } = require('@whiskeysockets/baileys');
   try {
-    const image = await menuCardImage(botPic || require('../luka/settings').botUrl);
-    if (!Buffer.isBuffer(image)) throw new Error('Menu image could not be downloaded');
-    const media = await prepareWAMessageMedia(
-      { image },
-      { upload: client.waUploadToServer }
-    );
-    if (!media?.imageMessage) throw new Error('Menu image upload returned no imageMessage');
+    const image = await menuCardImage(botPic);
+    const media = await prepareWAMessageMedia({ image }, { upload: client.waUploadToServer });
     const interactive = {
-      header: { title: botname || 'SHARK-XMD', hasMediaAttachment: true, imageMessage: media.imageMessage },
+      header: { hasMediaAttachment: true, imageMessage: media.imageMessage },
       body: { text }, footer: { text: botname || 'SHARK-XMD' },
       nativeFlowMessage: { buttons: [] },
       contextInfo: { mentionedJid: sender ? [sender] : [] }
@@ -42,14 +41,7 @@ async function sendMenuCard(client, from, { text, botPic, sender, botname, quote
     await client.relayMessage(from, msg.message, { messageId: msg.key.id });
     return msg;
   } catch (error) {
-    console.error('[MENU CARD] Interactive image failed:', error.message);
-    // Fallback: still show the configured picture as a normal WhatsApp image.
-    try {
-      const fallbackUrl = botPic || MENU_IMAGE;
-      await client.sendMessage(from, { image: { url: fallbackUrl } }, { quoted });
-    } catch (imageError) {
-      console.warn('[MENU CARD] Separate image fallback failed:', imageError.message);
-    }
+    console.error('[MENU CARD]', error.message);
     return client.sendMessage(from, { text, mentions: sender ? [sender] : [] }, { quoted });
   }
 }
@@ -213,7 +205,52 @@ keith({
   });
 
   return sendMenuCard(client, from, { text: menuText.trim(), botPic, sender, botname, quoted: conText.mek });
+  try {
+    const imgUrl = botPic || 'https://files.catbox.moe/placeholder.jpg';
+    const rawBuf = (await axios.get(imgUrl, { responseType: 'arraybuffer', timeout: 60000 })).data;
 
+    const resized = await sharp(Buffer.from(rawBuf))
+      .resize(736, 1308, { fit: 'cover', position: 'center' }) // Match the original aspect ratio
+      .jpeg({ quality: 90 })
+      .toBuffer();
+
+    const media = await prepareWAMessageMedia(
+      { image: resized },
+      { upload: client.waUploadToServer }
+    );
+
+    const payload = {
+      extendedTextMessage: {
+        endCardTiles: [],
+        text: menuText.trim(),
+        matchedText: "https://host.lukatech.co.ke",
+        description: `Powered by ${botname || 'Silva'}`,
+        title: botname || 'Menu',
+        previewType: 0,
+        jpegThumbnail: media.imageMessage.jpegThumbnail,
+        thumbnailDirectPath: media.imageMessage.directPath,
+        thumbnailSha256: media.imageMessage.fileSha256,
+        thumbnailEncSha256: media.imageMessage.fileEncSha256,
+        mediaKey: media.imageMessage.mediaKey,
+        mediaKeyTimestamp: media.imageMessage.mediaKeyTimestamp,
+        thumbnailHeight: 1308,
+        thumbnailWidth: 736,
+        inviteLinkGroupTypeV2: 0,
+        contextInfo: {
+          mentionedJid: [sender],
+          groupMentions: [],
+          statusAttributions: [],
+          forwardingScore: 1,
+          isForwarded: true
+        }
+      }
+    };
+
+    await client.relayMessage(from, payload, {});
+  } catch (err) {
+    console.error('menu2 error:', err);
+    await reply(`❌ ${err.message}`);
+  }
 });
 
 //========================================================================================================================
