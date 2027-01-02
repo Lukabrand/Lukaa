@@ -10,39 +10,13 @@ async function menuCardImage(botPic) {
   const url = botPic || MENU_IMAGE;
   try {
     const raw = (await axios.get(url, { responseType: 'arraybuffer', timeout: 15000 })).data;
-    const image = await sharp(Buffer.from(raw)).resize(500, 500, {
+    const image = await sharp(Buffer.from(raw)).resize(500, 650, {
       fit: 'contain', background: '#000000'
     }).jpeg({ quality: 85 }).toBuffer();
     return image;
   } catch (error) {
     console.warn('[MENU IMAGE]', error.message);
     return { url };
-  }
-}
-
-// Send a square media header through the same interactive flow as .repo.
-async function sendMenuCard(client, from, { text, botPic, sender, botname, quoted }) {
-  const { generateWAMessageFromContent } = require('@whiskeysockets/baileys');
-  try {
-    const image = await menuCardImage(botPic);
-    const media = await prepareWAMessageMedia({ image }, { upload: client.waUploadToServer });
-    const interactive = {
-      header: { hasMediaAttachment: true, imageMessage: media.imageMessage },
-      body: { text }, footer: { text: botname || 'SHARK-XMD' },
-      nativeFlowMessage: { buttons: [] },
-      contextInfo: { mentionedJid: sender ? [sender] : [] }
-    };
-    const msg = generateWAMessageFromContent(from, {
-      viewOnceMessage: { message: {
-        messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
-        interactiveMessage: interactive
-      } }
-    }, { quoted, userJid: client.user?.id });
-    await client.relayMessage(from, msg.message, { messageId: msg.key.id });
-    return msg;
-  } catch (error) {
-    console.error('[MENU CARD]', error.message);
-    return client.sendMessage(from, { text, mentions: sender ? [sender] : [] }, { quoted });
   }
 }
 
@@ -127,7 +101,11 @@ keith({
   const categories = Object.keys(commandList).sort((a, b) => a.localeCompare(b));
   const matchedCategory = categories.find(cat => cat.toLowerCase() === arg);
   if (arg && matchedCategory) {
-    return sendMenuCard(client, from, { text: getCategoryText(matchedCategory), botPic, sender, botname, quoted: conText.mek });
+    return client.sendMessage(from, {
+      image: await menuCardImage(botPic),
+      caption: getCategoryText(matchedCategory),
+      mentions: [sender]
+    });
   }
 
   const hour = new Date().getHours();
@@ -174,7 +152,17 @@ keith({
   menu += `╰═════════════════⊷\n`;
   menu += `     ᴘᴏᴡᴇʀᴇᴅ ʙʏ ʟᴜᴋᴀʙʀᴀɴᴅ`;
 
-  return sendMenuCard(client, from, { text: menu, botPic, sender, botname, quoted: conText.mek });
+  const card = {
+    image: await menuCardImage(botPic),
+    caption: menu,
+    mentions: [sender]
+  };
+  try {
+    return await client.sendMessage(from, card, { quoted: conText.mek });
+  } catch (error) {
+    console.error('[MENU ERROR]', error);
+    return reply(menu);
+  }
 });
 
 //========================================================================================================================
@@ -204,7 +192,12 @@ keith({
     menuText += `\n╰──────────────┈⊷\n\n`;
   });
 
-  return sendMenuCard(client, from, { text: menuText.trim(), botPic, sender, botname, quoted: conText.mek });
+  const card = {
+    image: await menuCardImage(botPic),
+    caption: menuText.trim(),
+    mentions: [sender]
+  };
+  return client.sendMessage(from, card);
   try {
     const imgUrl = botPic || 'https://files.catbox.moe/placeholder.jpg';
     const rawBuf = (await axios.get(imgUrl, { responseType: 'arraybuffer', timeout: 60000 })).data;
@@ -311,7 +304,16 @@ ${categories.map((cat, i) => `> │◦➛ ${i + 1}. ${cat}`).join("\n")}
 
     if (userInput === "0") {
       const quotedMsg = locationQuoted(pushName);
-      await sendMenuCard(client, from, { text: menuText, botPic, sender, botname, quoted: quotedMsg });
+      await client.sendMessage(from, {
+        image: await menuCardImage(botPic),
+        caption: menuText,
+        mentions: [sender],
+        contextInfo: {
+          quotedMessage: quotedMsg.message,
+          participant: quotedMsg.key.participant,
+          stanzaId: 'status@broadcast'
+        }
+      });
       activeMenus.set(userId, {
         sentMessage,
         handler: replyHandler,
@@ -329,7 +331,16 @@ ${categories.map((cat, i) => `> │◦➛ ${i + 1}. ${cat}`).join("\n")}
     if (!commandsText) return;
 
     const quotedMsg = locationQuoted(pushName);
-    const categoryMessage = await sendMenuCard(client, from, { text: commandsText, botPic, sender, botname, quoted: quotedMsg });
+    const categoryMessage = await client.sendMessage(from, {
+      image: await menuCardImage(botPic),
+      caption: commandsText,
+      mentions: [sender],
+      contextInfo: {
+        quotedMessage: quotedMsg.message,
+        participant: quotedMsg.key.participant,
+        stanzaId: 'status@broadcast'
+      }
+    });
 
     activeMenus.set(userId, {
       sentMessage,
