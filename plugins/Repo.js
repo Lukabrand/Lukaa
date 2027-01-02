@@ -35,19 +35,21 @@ keith({
     if (pairUrl) {
       try { const u = new URL(pairUrl); if (u.protocol === 'https:') buttons.push(makeUrlButton('Pair Site', u.href)); } catch (_) {}
     }
-    const { generateWAMessageFromContent, prepareWAMessageMedia } = require('@whiskeysockets/baileys');
     const sharp = require('sharp');
-    const interactive = { body: { text }, footer: { text: botname || 'LUKA-XMD' }, nativeFlowMessage: { buttons } };
-    if (botPic) {
+    let image;
+    for (const pic of [...new Set([botPic, 'https://files.catbox.moe/9d8obh.jpeg'].filter(Boolean))]) {
       try {
-        const raw = (await axios.get(botPic, { responseType: 'arraybuffer', timeout: 15000 })).data;
-        const img = await sharp(Buffer.from(raw)).resize(500, 500, { fit: 'contain', background: '#000000' }).jpeg().toBuffer();
-        const media = await prepareWAMessageMedia({ image: img }, { upload: client.waUploadToServer });
-        interactive.header = { hasMediaAttachment: true, imageMessage: media.imageMessage };
+        const raw = (await axios.get(pic, { responseType: 'arraybuffer', timeout: 10000 })).data;
+        image = await sharp(Buffer.from(raw)).resize(500, 500, { fit: 'contain', background: '#000000' }).jpeg().toBuffer();
+        break;
       } catch (err) { console.warn('Repo image unavailable:', err.message); }
     }
-    const msg = generateWAMessageFromContent(from, { viewOnceMessage: { message: { messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 }, interactiveMessage: interactive } } }, { quoted: mek, userJid: client.user?.id });
-    await client.relayMessage(from, msg.message, { messageId: msg.key.id });
+    if (!image) {
+      const name = String(botname || 'SHARK-XMD').replace(/[<>&"']/g, '');
+      const svg = `<svg width="500" height="500"><rect width="500" height="500" fill="#14243b"/><text x="250" y="250" font-size="32" text-anchor="middle" fill="white">${name}</text></svg>`;
+      image = await sharp(Buffer.from(svg)).jpeg().toBuffer();
+    }
+    await client.sendMessage(from, { image, caption: text + '\n\nRepo: ' + url }, { quoted: mek });
   } catch (err) {
     console.error('Repo command error:', err.message);
     if (reply) return reply('❌ Repo: ' + err.message);
@@ -99,53 +101,11 @@ keith({
 
 keith({
   pattern: "pair",
-  description: "Generate pairing code and copy it",
+  description: "Pair the bot from the private terminal",
   category: "General",
   filename: __filename
 }, async (from, client, conText) => {
-  const { mek, q, reply, botname, api } = conText;
-
-  if (!q) {
-    return reply("❌ Please provide a number to pair.\nExample: .pair 254786989022");
-  }
-
-  try {
-    // Call your API with the provided number
-    const response = await axios.get(`${api}/keithpair?q=${q}`);
-    const data = response.data;
-
-    if (!data.status) {
-      return reply("❌ Failed to generate pairing code.");
-    }
-
-    const code = data.result;
-
-    const messageText =
-      `🔑 Pairing Code Generated\n\n` +
-      `• Number: ${q}\n` +
-      `• Code: ${code}\n\n` +
-      `Tap the button below to copy the code.`;
-
-    await sendButtons(client, from, {
-      title: '',
-      text: messageText,
-      footer: `> *${botname}*`,   // ✅ dynamic footer
-      buttons: [
-        {
-          name: "cta_copy",
-          buttonParamsJson: JSON.stringify({
-            display_text: "📋 Copy Pairing Code",
-            id: "copy_pair",
-            copy_code: code
-          })
-        }
-      ]
-    }, { quoted: mek });
-
-  } catch (err) {
-    console.error("pair error:", err);
-    return reply("❌ Failed to fetch pairing code. Error: " + err.message);
-  }
+  return conText.reply("🔑 Pairing is private. Owner: stop the bot and run npm run pair in your terminal.");
 });
 //========================================================================================================================
 

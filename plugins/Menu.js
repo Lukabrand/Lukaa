@@ -6,44 +6,22 @@ const sharp = require('sharp');
 const MENU_IMAGE = 'https://files.catbox.moe/9d8obh.jpeg';
 
 // Portrait image for menu cards; WhatsApp controls the final bubble width.
-async function menuCardImage(botPic) {
-  const url = botPic || MENU_IMAGE;
-  try {
-    const raw = (await axios.get(url, { responseType: 'arraybuffer', timeout: 15000 })).data;
-    const image = await sharp(Buffer.from(raw)).resize(500, 500, {
-      fit: 'contain', background: '#000000'
-    }).jpeg({ quality: 85 }).toBuffer();
-    return image;
-  } catch (error) {
-    console.warn('[MENU IMAGE]', error.message);
-    return { url };
+// Prefer the configured image; keep a local generated fallback if the host fails.
+async function menuCardImage(botPic, botname) {
+  for (const url of [...new Set([botPic, MENU_IMAGE].filter(Boolean))]) {
+    try {
+      const raw = (await axios.get(url, { responseType: 'arraybuffer', timeout: 10000 })).data;
+      return await sharp(Buffer.from(raw)).resize(500, 500, { fit: 'contain', background: '#000000' }).jpeg().toBuffer();
+    } catch (error) { console.warn('[MENU IMAGE]', error.message); }
   }
+  const name = String(botname || 'SHARK-XMD').replace(/[<>&"']/g, '');
+  const svg = `<svg width="500" height="500"><rect width="500" height="500" fill="#14243b"/><circle cx="250" cy="205" r="110" fill="#1675b8"/><text x="250" y="230" font-size="70" text-anchor="middle" fill="white">S</text><text x="250" y="390" font-size="32" text-anchor="middle" fill="white">${name}</text></svg>`;
+  return sharp(Buffer.from(svg)).jpeg().toBuffer();
 }
 
-// Send a square media header through the same interactive flow as .repo.
 async function sendMenuCard(client, from, { text, botPic, sender, botname, quoted }) {
-  const { generateWAMessageFromContent } = require('@whiskeysockets/baileys');
-  try {
-    const image = await menuCardImage(botPic);
-    const media = await prepareWAMessageMedia({ image }, { upload: client.waUploadToServer });
-    const interactive = {
-      header: { hasMediaAttachment: true, imageMessage: media.imageMessage },
-      body: { text }, footer: { text: botname || 'SHARK-XMD' },
-      nativeFlowMessage: { buttons: [] },
-      contextInfo: { mentionedJid: sender ? [sender] : [] }
-    };
-    const msg = generateWAMessageFromContent(from, {
-      viewOnceMessage: { message: {
-        messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
-        interactiveMessage: interactive
-      } }
-    }, { quoted, userJid: client.user?.id });
-    await client.relayMessage(from, msg.message, { messageId: msg.key.id });
-    return msg;
-  } catch (error) {
-    console.error('[MENU CARD]', error.message);
-    return client.sendMessage(from, { text, mentions: sender ? [sender] : [] }, { quoted });
-  }
+  const image = await menuCardImage(botPic, botname);
+  return client.sendMessage(from, { image, caption: text, mentions: sender ? [sender] : [] }, { quoted });
 }
 
 const activeMenus = new Map();
