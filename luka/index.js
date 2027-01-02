@@ -4177,7 +4177,7 @@ const reply = async (teks) => {
                     waUsername,
                     isSuperUser,
                     botMode: botSettings.mode || mode,
-                    botPic: botSettings.url || url,
+                    botPic: botSettings.url || url || require('./settings').botUrl,
                     packname: botSettings.packname || packname,
                     author: botSettings.author || author,
                     botVersion: '1.0.0',
