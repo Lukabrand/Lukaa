@@ -3937,24 +3937,28 @@ const contactMessage = {
 	    },
 	};
 
-// Use the connected bot account's profile picture for text command replies.
-// WhatsApp controls the final preview layout and whether a link is displayed.
-const ownerPreview = async () => {
-    const name = botSettings.botname || botname || 'SHARK-XMD';
-    const self = getSelfJid();
-    const pn = [client?.user?.phoneNumber, client?.user?.id]
-        .find(v => typeof v === 'string' && v.endsWith('@s.whatsapp.net'));
-    const digits = pn ? pn.split('@')[0].split(':')[0].replace(/\D/g, '') : '';
-    const preview = { title: name, mediaType: 1, renderLargerThumbnail: false };
-    if (digits) preview.sourceUrl = `https://wa.me/${digits}`;
+// Text-only command cards. Media commands retain their original payloads.
+const sendTextCard = async (jid, text, options = {}) => {
     try {
-        const url = self && await client.profilePictureUrl(self, 'image');
-        if (url) {
-            const res = await axios.get(url, { responseType: 'arraybuffer', timeout: 5000, maxContentLength: 5000000 });
-            preview.thumbnail = Buffer.from(res.data);
-        }
-    } catch (_) { /* Profile photo may be private or unavailable. */ }
-    return preview;
+        const { generateWAMessageFromContent } = require('@whiskeysockets/baileys');
+        const name = botSettings.botname || getSilvaMdBrand();
+        const card = {
+            header: { title: name, hasMediaAttachment: false },
+            body: { text: String(text) },
+            nativeFlowMessage: { buttons: [] }
+        };
+        const msg = generateWAMessageFromContent(jid, {
+            viewOnceMessage: { message: {
+                messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+                interactiveMessage: card
+            } }
+        }, { ...options, userJid: client.user?.id });
+        await client.relayMessage(jid, msg.message, { messageId: msg.key.id });
+        return msg;
+    } catch (err) {
+        console.warn('Text card failed:', err.message);
+        return client.sendMessage(jid, { text: String(text) }, options);
+    }
 };
 
 const sendCommandMessage = async (jid, message, options) => {
@@ -3962,18 +3966,12 @@ const sendCommandMessage = async (jid, message, options) => {
         return client.sendMessage(jid, message, options);
     if (message.react || message.delete || message.edit || message.protocolMessage)
         return client.sendMessage(jid, message, options);
-    const isText = typeof message.text === 'string' && !message.image && !message.video;
-    if (isText) {
-        const ctx = { ...(message.contextInfo || {}) };
-        delete ctx.forwardedNewsletterMessageInfo;
-        delete ctx.isForwarded;
-        delete ctx.forwardingScore;
-        ctx.externalAdReply = await ownerPreview();
-        return client.sendMessage(jid, { ...message, contextInfo: ctx }, options);
+    const commandName = String(keithCmd?.pattern || '').toLowerCase();
+    if (typeof message.text === 'string' && !['menu', 'repo'].includes(commandName)) {
+        // Do not attach newsletter or ad previews to text replies.
+        return sendTextCard(jid, message.text, options || { quoted: ms });
     }
-    return client.sendMessage(jid, { ...message, contextInfo: {
-        ...(message.contextInfo || {}), ...globalContextInfo
-    } }, options);
+    return client.sendMessage(jid, message, options);
 };
 
 const commandClient = new Proxy(client, {
@@ -3984,13 +3982,19 @@ const commandClient = new Proxy(client, {
     }
 });
 
-// Format plain text command replies as an interactive card. Keep media,
-// buttons and protocol messages in their original format.
 const reply = async (teks) => {
-    return sendCommandMessage(from, { text: String(teks ?? '') }, { quoted: ms });
+    const text = String(teks ?? '');
+    if (!keithCmd || !text || ['menu', 'repo'].includes(String(keithCmd.pattern).toLowerCase()))
+        return client.sendMessage(from, { text }, { quoted: ms });
+    return sendTextCard(from, text, { quoted: ms });
 };
 
-//========================================================================================================================
+
+
+
+
+
+                //========================================================================================================================
 //========================================================================================================================
 
 
