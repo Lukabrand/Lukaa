@@ -6,7 +6,7 @@ First, apologies for the delay. I know many of you were expecting the latest LUK
 
 The good news is that the update is coming! 🔥 Hopefully, I'll be releasing it tonight, so keep checking our GitHub repository and sync your fork whenever a new update drops.
 
-🔗 GitHub: https://github.com/SilvaTechB/LUKA-XMD-bot
+🔗 GitHub: https://github.com/Lukabrand/LUKA-XMD-bot
 
 **What's coming in this update?**
 A lot of improvements and fixes have been made, including:
