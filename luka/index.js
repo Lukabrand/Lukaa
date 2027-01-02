@@ -3937,25 +3937,43 @@ const contactMessage = {
 	    },
 	};
 
-const sendCommandMessage = async (jid, message, options) => {
-    if (!message || typeof message !== 'object' || Array.isArray(message)) {
-        return client.sendMessage(jid, message, options);
-    }
-
-    // Reactions, deletes, and edits are protocol/control messages, not user-facing
-    // command replies, so leave them unchanged.
-    const isControlMessage = message.react || message.delete || message.edit || message.protocolMessage;
-    if (isControlMessage) {
-        return client.sendMessage(jid, message, options);
-    }
-
-    return client.sendMessage(jid, {
-        ...message,
-        contextInfo: {
-            ...(message.contextInfo || {}),
-            ...globalContextInfo
+// Use the connected bot account's profile picture for text command replies.
+// WhatsApp controls the final preview layout and whether a link is displayed.
+const ownerPreview = async () => {
+    const name = botSettings.botname || botname || 'SHARK-XMD';
+    const self = getSelfJid();
+    const pn = [client?.user?.phoneNumber, client?.user?.id]
+        .find(v => typeof v === 'string' && v.endsWith('@s.whatsapp.net'));
+    const digits = pn ? pn.split('@')[0].split(':')[0].replace(/\D/g, '') : '';
+    const preview = { title: name, mediaType: 1, renderLargerThumbnail: false };
+    if (digits) preview.sourceUrl = `https://wa.me/${digits}`;
+    try {
+        const url = self && await client.profilePictureUrl(self, 'image');
+        if (url) {
+            const res = await axios.get(url, { responseType: 'arraybuffer', timeout: 5000, maxContentLength: 5000000 });
+            preview.thumbnail = Buffer.from(res.data);
         }
-    }, options);
+    } catch (_) { /* Profile photo may be private or unavailable. */ }
+    return preview;
+};
+
+const sendCommandMessage = async (jid, message, options) => {
+    if (!message || typeof message !== 'object' || Array.isArray(message))
+        return client.sendMessage(jid, message, options);
+    if (message.react || message.delete || message.edit || message.protocolMessage)
+        return client.sendMessage(jid, message, options);
+    const isText = typeof message.text === 'string' && !message.image && !message.video;
+    if (isText) {
+        const ctx = { ...(message.contextInfo || {}) };
+        delete ctx.forwardedNewsletterMessageInfo;
+        delete ctx.isForwarded;
+        delete ctx.forwardingScore;
+        ctx.externalAdReply = await ownerPreview();
+        return client.sendMessage(jid, { ...message, contextInfo: ctx }, options);
+    }
+    return client.sendMessage(jid, { ...message, contextInfo: {
+        ...(message.contextInfo || {}), ...globalContextInfo
+    } }, options);
 };
 
 const commandClient = new Proxy(client, {
@@ -3969,32 +3987,10 @@ const commandClient = new Proxy(client, {
 // Format plain text command replies as an interactive card. Keep media,
 // buttons and protocol messages in their original format.
 const reply = async (teks) => {
-    const text = String(teks ?? '');
-    if (!keithCmd) return client.sendMessage(from, { text }, { quoted: ms });
-    const title = botSettings.botname || botname || 'SHARK-XMD';
-    const thumbnailUrl = botSettings.url || url;
-    const sourceUrl = botSettings.gurl || gurl;
-    return client.sendMessage(from, {
-        text,
-        contextInfo: {
-            externalAdReply: {
-                title,
-                body: 'View Details',
-                ...(typeof thumbnailUrl === 'string' && /^https?:\/\//i.test(thumbnailUrl) ? { thumbnailUrl } : {}),
-                ...(typeof sourceUrl === 'string' && /^https?:\/\//i.test(sourceUrl) ? { sourceUrl } : {}),
-                mediaType: 1,
-                renderLargerThumbnail: false,
-                showAdAttribution: false
-            }
-        }
-    }, { quoted: ms });
+    return sendCommandMessage(from, { text: String(teks ?? '') }, { quoted: ms });
 };
 
-
-
-
-
-                //========================================================================================================================
+//========================================================================================================================
 //========================================================================================================================
 
 
