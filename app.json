@@ -1,32 +1,26 @@
 {
   "name": "SHARK-XMD",
-  "description": "This is a simple whatsapp bot built with nodejs to make your WhatsApp enjoyable",
+  "description": "This is a simple WhatsApp bot built with Node.js to make your WhatsApp enjoyable",
   "keywords": [
     "bot",
     "whatsapp",
-    "lukabrand",
     "whatsapp-stickers",
     "anime",
     "whatsapp-bot",
     "whatsapp-sticker-bot",
-    "whatsapp-botto",
     "baileys",
     "baileys-md",
     "md-bot"
   ],
-  "website": "https://lukasite.top",
-  "repository": "https://github.com/Lukabrand/SHARK-XMD.git",
+  "website": "https://host.Lukatech.co.tz",
+  "repository": "https://github.com/Lukabrand/SHARK-XMD",
   "logo": "https://files.catbox.moe/r3z861.jpeg",
   "success_url": "/",
   "env": {
-    "SESSION": {
-      "description": "Your WhatsApp session ID",
-      "required": true
-    },
     "AUTOVIEW_STATUS": {
       "description": "Auto view WhatsApp status (true/false)",
-      "value": "false",
-      "required": false
+      "value": "true",
+      "required": true
     },
     "AUTOLIKE_STATUS": {
       "description": "Auto like WhatsApp status (true/false)",
@@ -34,41 +28,44 @@
       "required": false
     },
     "STATUS_LIKE_EMOJIS": {
-      "description": "Emojis to use for liking status (comma-separated)",
+      "description": "Emojis to use for liking status",
       "value": "💚,💜,💙",
       "required": false
     },
     "PREFIX": {
       "description": "Bot command prefix",
       "value": ".",
-      "required": false
+      "required": true
     },
     "BOT_NAME": {
       "description": "Bot display name",
       "value": "SHARK-XMD",
       "required": false
-    
     },
     "WHATSAPP_USERNAME": {
-      "description": "add any of your whatsapp username. this help in bot sudo default. example; lukabrand",
+      "description": "WhatsApp username for bot sudo default",
       "value": "lucvoice",
       "required": false
-      
     },
     "OWNER_NAME": {
-      "description": "Your bot name",
+      "description": "Bot owner name",
       "value": "ʟᴜᴋᴀʙʀᴀɴᴅ",
       "required": false
     },
-    "MODE": {
+    "BOT_MODE": {
       "description": "Bot operation mode (public/private)",
       "value": "public",
+      "required": false
+    },
+    "SESSION_ID": {
+      "description": "WhatsApp session payload; leave blank to pair with QR code",
+      "value": "",
       "required": false
     }
   },
   "buildpacks": [
     {
-      "url": "https://github.com/heroku/heroku-buildpack-nodejs.git"
+      "url": "https://github.com/heroku/heroku-buildpack-nodejs"
     }
   ],
   "stack": "heroku-24",
