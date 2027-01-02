@@ -3949,13 +3949,9 @@ const sendCommandMessage = async (jid, message, options) => {
         return client.sendMessage(jid, message, options);
     }
 
-    return client.sendMessage(jid, {
-        ...message,
-        contextInfo: {
-            ...(message.contextInfo || {}),
-            ...globalContextInfo
-        }
-    }, options);
+    // Do not attach a global newsletter/preview to every command reply.
+    // Preserve explicitly requested media and per-command context.
+    return client.sendMessage(jid, message, options);
 };
 
 const commandClient = new Proxy(client, {
@@ -3971,23 +3967,33 @@ const commandClient = new Proxy(client, {
 const reply = async (teks) => {
     const text = String(teks ?? '');
     const plain = () => sendCommandMessage(from, { text }, { quoted: ms });
+    // Settings are text-only: do not attach newsletter previews or quote media.
+    if (String(keithCmd?.category || '').toLowerCase() === 'settings') {
+        return client.sendMessage(from, { text });
+    }
     if (!keithCmd || String(keithCmd.pattern).toLowerCase() === 'ping' || !text) return plain();
     try {
         const { generateWAMessageFromContent, prepareWAMessageMedia } = require('@whiskeysockets/baileys');
         const interactive = { body: { text }, footer: { text: botSettings.botname || botname || 'SHARK-XMD' }, nativeFlowMessage: { buttons: [] } };
-        const pic = botSettings.url || url;
-        if (pic) {
-            try {
-                const media = await prepareWAMessageMedia({ image: { url: pic } }, { upload: client.waUploadToServer });
-                interactive.header = { hasMediaAttachment: true, imageMessage: media.imageMessage };
-            } catch (err) { console.warn('Command card image unavailable:', err.message); }
-        }
-        const msg = generateWAMessageFromContent(from, { viewOnceMessage: { message: { messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 }, interactiveMessage: interactive } } }, { quoted: ms, userJid: client.user?.id });
-        await client.relayMessage(from, msg.message, { messageId: msg.key.id });
-        return msg;
+        // Settings/control replies are text-only; keep media cards for visual commands.
+        // Ordinary reply() messages use a text-only interactive card.
+        // Commands that explicitly send media (e.g. menu and repo) are unaffected.
+        const textCard = {
+            body: { text },
+            footer: { text: botSettings.botname || botname || 'SHARK-XMD' },
+            nativeFlowMessage: { buttons: [] }
+        };
+        const cardMsg = generateWAMessageFromContent(from, {
+            viewOnceMessage: { message: {
+                messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+                interactiveMessage: textCard
+            } }
+        }, { userJid: client.user?.id });
+        await client.relayMessage(from, cardMsg.message, { messageId: cardMsg.key.id });
+        return cardMsg;
     } catch (err) {
         console.warn('Interactive reply failed:', err.message);
-        return plain();
+        return client.sendMessage(from, { text });
     }
 };
 
