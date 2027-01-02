@@ -1,48 +1,65 @@
 const { keith } = require('../luka/commandHandler');
-const { randomUUID } = require('crypto');
-const { prepareWAMessageMedia } = require('@whiskeysockets/baileys');
 const axios = require('axios');
-const sharp = require('sharp');
+const { prepareWAMessageMedia, generateWAMessageFromContent } = require('@whiskeysockets/baileys');
+
 const MENU_IMAGE = 'https://files.catbox.moe/9d8obh.jpeg';
 
-// Portrait image for menu cards; WhatsApp controls the final bubble width.
 async function menuCardImage(botPic) {
-  const url = botPic || MENU_IMAGE;
-  try {
-    const raw = (await axios.get(url, { responseType: 'arraybuffer', timeout: 15000 })).data;
-    const image = await sharp(Buffer.from(raw)).resize(500, 500, {
-      fit: 'contain', background: '#000000'
-    }).jpeg({ quality: 85 }).toBuffer();
-    return image;
-  } catch (error) {
-    console.warn('[MENU IMAGE]', error.message);
-    return { url };
+  const urls = [botPic, MENU_IMAGE].filter((url, index, all) => url && all.indexOf(url) === index);
+  let lastError;
+  for (const url of urls) {
+    try {
+      const response = await axios.get(url, {
+        responseType: 'arraybuffer',
+        timeout: 20000,
+        maxContentLength: 12 * 1024 * 1024
+      });
+      const buffer = Buffer.from(response.data || []);
+      if (!buffer.length) throw new Error('Empty image response');
+      const type = String(response.headers?.['content-type'] || '').split(';')[0].toLowerCase();
+      if (type && !type.startsWith('image/')) throw new Error('URL did not return an image');
+      return { buffer, mimetype: type.startsWith('image/') ? type : 'image/jpeg' };
+    } catch (error) {
+      lastError = error;
+      console.warn('[MENU IMAGE]', url, error.message);
+    }
   }
+  throw lastError || new Error('Menu image unavailable');
 }
 
-// Send a square media header through the same interactive flow as .repo.
 async function sendMenuCard(client, from, { text, botPic, sender, botname, quoted }) {
-  const { generateWAMessageFromContent } = require('@whiskeysockets/baileys');
   try {
-    const image = await menuCardImage(botPic);
-    const media = await prepareWAMessageMedia({ image }, { upload: client.waUploadToServer });
+    const { buffer, mimetype } = await menuCardImage(botPic);
+    const media = await prepareWAMessageMedia(
+      { image: buffer, mimetype },
+      { upload: client.waUploadToServer }
+    );
+    if (!media?.imageMessage) throw new Error('WhatsApp image upload returned no imageMessage');
+
     const interactive = {
       header: { hasMediaAttachment: true, imageMessage: media.imageMessage },
-      body: { text }, footer: { text: botname || 'SHARK-XMD' },
+      body: { text },
+      footer: { text: botname || 'SHARK-XMD' },
       nativeFlowMessage: { buttons: [] },
       contextInfo: { mentionedJid: sender ? [sender] : [] }
     };
     const msg = generateWAMessageFromContent(from, {
-      viewOnceMessage: { message: {
-        messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
-        interactiveMessage: interactive
-      } }
+      viewOnceMessage: {
+        message: {
+          messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+          interactiveMessage: interactive
+        }
+      }
     }, { quoted, userJid: client.user?.id });
+
     await client.relayMessage(from, msg.message, { messageId: msg.key.id });
     return msg;
   } catch (error) {
-    console.error('[MENU CARD]', error.message);
-    return client.sendMessage(from, { text, mentions: sender ? [sender] : [] }, { quoted });
+    console.error('[MENU CARD]', error);
+    return client.sendMessage(from, {
+      text,
+      mentions: sender ? [sender] : []
+    }, { quoted });
   }
 }
 
@@ -205,52 +222,6 @@ keith({
   });
 
   return sendMenuCard(client, from, { text: menuText.trim(), botPic, sender, botname, quoted: conText.mek });
-  try {
-    const imgUrl = botPic || 'https://files.catbox.moe/placeholder.jpg';
-    const rawBuf = (await axios.get(imgUrl, { responseType: 'arraybuffer', timeout: 60000 })).data;
-
-    const resized = await sharp(Buffer.from(rawBuf))
-      .resize(736, 1308, { fit: 'cover', position: 'center' }) // Match the original aspect ratio
-      .jpeg({ quality: 90 })
-      .toBuffer();
-
-    const media = await prepareWAMessageMedia(
-      { image: resized },
-      { upload: client.waUploadToServer }
-    );
-
-    const payload = {
-      extendedTextMessage: {
-        endCardTiles: [],
-        text: menuText.trim(),
-        matchedText: "https://host.lukatech.co.ke",
-        description: `Powered by ${botname || 'Silva'}`,
-        title: botname || 'Menu',
-        previewType: 0,
-        jpegThumbnail: media.imageMessage.jpegThumbnail,
-        thumbnailDirectPath: media.imageMessage.directPath,
-        thumbnailSha256: media.imageMessage.fileSha256,
-        thumbnailEncSha256: media.imageMessage.fileEncSha256,
-        mediaKey: media.imageMessage.mediaKey,
-        mediaKeyTimestamp: media.imageMessage.mediaKeyTimestamp,
-        thumbnailHeight: 1308,
-        thumbnailWidth: 736,
-        inviteLinkGroupTypeV2: 0,
-        contextInfo: {
-          mentionedJid: [sender],
-          groupMentions: [],
-          statusAttributions: [],
-          forwardingScore: 1,
-          isForwarded: true
-        }
-      }
-    };
-
-    await client.relayMessage(from, payload, {});
-  } catch (err) {
-    console.error('menu2 error:', err);
-    await reply(`❌ ${err.message}`);
-  }
 });
 
 //========================================================================================================================
