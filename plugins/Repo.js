@@ -37,19 +37,16 @@ keith({
       try { const u = new URL(pairUrl); if (u.protocol === 'https:') buttons.push(makeUrlButton('Pair Site', u.href)); } catch (_) {}
     }
     const sharp = require('sharp');
-    let image;
-    for (const pic of [...new Set(['https://files.catbox.moe/9d8obh.jpeg', botPic].filter(Boolean))]) {
-      try {
-        const raw = (await axios.get(pic, { responseType: 'arraybuffer', timeout: 10000 })).data;
-        image = await sharp(Buffer.from(raw)).resize(500, 500, { fit: 'contain', background: '#000000' }).jpeg().toBuffer();
-        break;
-      } catch (err) { console.warn('Repo image unavailable:', err.message); }
+    if (!botPic) throw new Error('Bot picture is not configured');
+    let raw;
+    if (typeof botPic === 'string' && /^data:image\/[a-z0-9.+-]+;base64,/i.test(botPic)) {
+      raw = Buffer.from(botPic.slice(botPic.indexOf(',') + 1), 'base64');
+    } else {
+      const imageUrl = new URL(botPic);
+      if (!['https:', 'http:'].includes(imageUrl.protocol)) throw new Error('Invalid bot picture URL');
+      raw = (await axios.get(imageUrl.href, { responseType: 'arraybuffer', timeout: 20000 })).data;
     }
-    if (!image) {
-      const name = String(botname || 'SHARK-XMD').replace(/[<>&"']/g, '');
-      const svg = `<svg width="500" height="500"><rect width="500" height="500" fill="#14243b"/><text x="250" y="250" font-size="32" text-anchor="middle" fill="white">${name}</text></svg>`;
-      image = await sharp(Buffer.from(svg)).jpeg().toBuffer();
-    }
+    const image = await sharp(Buffer.from(raw)).jpeg().toBuffer();
     const media = await prepareWAMessageMedia({ image }, { upload: client.waUploadToServer });
     const interactive = proto.Message.InteractiveMessage.create({
       header: proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: true, imageMessage: media.imageMessage }),

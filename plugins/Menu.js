@@ -3,20 +3,18 @@ const { randomUUID } = require('crypto');
 const { prepareWAMessageMedia, generateWAMessageFromContent, proto } = require('@whiskeysockets/baileys');
 const axios = require('axios');
 const sharp = require('sharp');
-const MENU_IMAGE = 'https://files.catbox.moe/9d8obh.jpeg';
-
-// Portrait image for menu cards; WhatsApp controls the final bubble width.
-// Prefer the configured image; keep a local generated fallback if the host fails.
-async function menuCardImage(botPic, botname) {
-  for (const url of [...new Set([MENU_IMAGE, botPic].filter(Boolean))]) {
-    try {
-      const raw = (await axios.get(url, { responseType: 'arraybuffer', timeout: 10000 })).data;
-      return await sharp(Buffer.from(raw)).resize(500, 500, { fit: 'contain', background: '#000000' }).jpeg().toBuffer();
-    } catch (error) { console.warn('[MENU IMAGE]', error.message); }
+// Use only the configured bot picture (including saved data URLs).
+async function menuCardImage(botPic) {
+  if (!botPic) throw new Error('Bot picture is not configured');
+  let raw;
+  if (typeof botPic === 'string' && /^data:image\/[a-z0-9.+-]+;base64,/i.test(botPic)) {
+    raw = Buffer.from(botPic.slice(botPic.indexOf(',') + 1), 'base64');
+  } else {
+    const url = new URL(botPic);
+    if (!['https:', 'http:'].includes(url.protocol)) throw new Error('Invalid bot picture URL');
+    raw = (await axios.get(url.href, { responseType: 'arraybuffer', timeout: 20000 })).data;
   }
-  const name = String(botname || 'SHARK-XMD').replace(/[<>&"']/g, '');
-  const svg = `<svg width="500" height="500"><rect width="500" height="500" fill="#14243b"/><circle cx="250" cy="205" r="110" fill="#1675b8"/><text x="250" y="230" font-size="70" text-anchor="middle" fill="white">S</text><text x="250" y="390" font-size="32" text-anchor="middle" fill="white">${name}</text></svg>`;
-  return sharp(Buffer.from(svg)).jpeg().toBuffer();
+  return sharp(Buffer.from(raw)).jpeg().toBuffer();
 }
 
 async function sendMenuCard(client, from, { text, botPic, sender, botname, quoted }) {
