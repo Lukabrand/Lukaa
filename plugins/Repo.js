@@ -11,7 +11,7 @@ keith({
 }, async (from, client, conText) => {
   const { mek, botname, ownerName, sourceUrl, botPic, reply } = conText;
   try {
-    const parsed = new URL(sourceUrl);
+    const parsed = new URL(sourceUrl || require('../luka/settings').botGurl || 'https://github.com/Lukabrand/SHARK-XMD');
     const parts = parsed.pathname.split('/').filter(Boolean);
     if (parsed.protocol !== 'https:' || parsed.hostname !== 'github.com' || parts.length !== 2) throw new Error('Invalid GitHub repository URL');
     const owner = parts[0], repo = parts[1].replace(/\.git$/i, '');
@@ -19,7 +19,7 @@ keith({
     const url = `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
     let data = null;
     try {
-      data = (await axios.get(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, { timeout: 10000, headers: { 'User-Agent': 'SHARK-XMD', 'Accept': 'application/vnd.github+json' } })).data;
+      data = (await axios.get(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, { timeout: 3000, headers: { 'User-Agent': 'SHARK-XMD', 'Accept': 'application/vnd.github+json' } })).data;
     } catch (err) { console.warn('Repo metadata unavailable:', err.response?.status || err.message);  }
     const text = `╭┈〔 *${botname || 'LUKA-XMD'} REPO* 〕\n` +
       `│✧ Name : ${data?.name || repo}\n` +
@@ -36,17 +36,8 @@ keith({
     if (pairUrl) {
       try { const u = new URL(pairUrl); if (u.protocol === 'https:') buttons.push(makeUrlButton('Pair Site', u.href)); } catch (_) {}
     }
-    const sharp = require('sharp');
-    if (!botPic) throw new Error('Bot picture is not configured');
-    let raw;
-    if (typeof botPic === 'string' && /^data:image\/[a-z0-9.+-]+;base64,/i.test(botPic)) {
-      raw = Buffer.from(botPic.slice(botPic.indexOf(',') + 1), 'base64');
-    } else {
-      const imageUrl = new URL(botPic);
-      if (!['https:', 'http:'].includes(imageUrl.protocol)) throw new Error('Invalid bot picture URL');
-      raw = (await axios.get(imageUrl.href, { responseType: 'arraybuffer', timeout: 20000 })).data;
-    }
-    const image = await sharp(Buffer.from(raw)).jpeg().toBuffer();
+    // Local bundled logo: no remote image download.
+    const image = await require('fs').promises.readFile(require('path').join(__dirname, '../luka/assets/shark-logo.jpg'));
     const media = await prepareWAMessageMedia({ image }, { upload: client.waUploadToServer });
     const interactive = proto.Message.InteractiveMessage.create({
       header: proto.Message.InteractiveMessage.Header.create({ hasMediaAttachment: true, imageMessage: media.imageMessage }),

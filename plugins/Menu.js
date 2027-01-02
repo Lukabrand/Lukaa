@@ -1,8 +1,6 @@
 const { keith } = require('../luka/commandHandler');
 const { randomUUID } = require('crypto');
 const { prepareWAMessageMedia, generateWAMessageFromContent, proto } = require('@whiskeysockets/baileys');
-const axios = require('axios');
-const sharp = require('sharp');
 // Use only the configured bot picture (including saved data URLs).
 // Local bundled logo: no remote image download.
 async function menuCardImage() {
@@ -183,52 +181,7 @@ keith({
   });
 
   return sendMenuCard(client, from, { text: menuText.trim(), botPic, sender, botname, quoted: conText.mek });
-  try {
-    const imgUrl = botPic || 'https://files.catbox.moe/placeholder.jpg';
-    const rawBuf = (await axios.get(imgUrl, { responseType: 'arraybuffer', timeout: 60000 })).data;
 
-    const resized = await sharp(Buffer.from(rawBuf))
-      .resize(736, 1308, { fit: 'cover', position: 'center' }) // Match the original aspect ratio
-      .jpeg({ quality: 90 })
-      .toBuffer();
-
-    const media = await prepareWAMessageMedia(
-      { image: resized },
-      { upload: client.waUploadToServer }
-    );
-
-    const payload = {
-      extendedTextMessage: {
-        endCardTiles: [],
-        text: menuText.trim(),
-        matchedText: "https://host.lukatech.co.ke",
-        description: `Powered by ${botname || 'Silva'}`,
-        title: botname || 'Menu',
-        previewType: 0,
-        jpegThumbnail: media.imageMessage.jpegThumbnail,
-        thumbnailDirectPath: media.imageMessage.directPath,
-        thumbnailSha256: media.imageMessage.fileSha256,
-        thumbnailEncSha256: media.imageMessage.fileEncSha256,
-        mediaKey: media.imageMessage.mediaKey,
-        mediaKeyTimestamp: media.imageMessage.mediaKeyTimestamp,
-        thumbnailHeight: 1308,
-        thumbnailWidth: 736,
-        inviteLinkGroupTypeV2: 0,
-        contextInfo: {
-          mentionedJid: [sender],
-          groupMentions: [],
-          statusAttributions: [],
-          forwardingScore: 1,
-          isForwarded: true
-        }
-      }
-    };
-
-    await client.relayMessage(from, payload, {});
-  } catch (err) {
-    console.error('menu2 error:', err);
-    await reply(`❌ ${err.message}`);
-  }
 });
 
 //========================================================================================================================
