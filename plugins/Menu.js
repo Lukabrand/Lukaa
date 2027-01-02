@@ -4,17 +4,9 @@ const { prepareWAMessageMedia, generateWAMessageFromContent, proto } = require('
 const axios = require('axios');
 const sharp = require('sharp');
 // Use only the configured bot picture (including saved data URLs).
-async function menuCardImage(botPic) {
-  if (!botPic) throw new Error('Bot picture is not configured');
-  let raw;
-  if (typeof botPic === 'string' && /^data:image\/[a-z0-9.+-]+;base64,/i.test(botPic)) {
-    raw = Buffer.from(botPic.slice(botPic.indexOf(',') + 1), 'base64');
-  } else {
-    const url = new URL(botPic);
-    if (!['https:', 'http:'].includes(url.protocol)) throw new Error('Invalid bot picture URL');
-    raw = (await axios.get(url.href, { responseType: 'arraybuffer', timeout: 20000 })).data;
-  }
-  return sharp(Buffer.from(raw)).jpeg().toBuffer();
+// Local bundled logo: no remote image download.
+async function menuCardImage() {
+  return require('fs').promises.readFile(require('path').join(__dirname, '../luka/assets/shark-logo.jpg'));
 }
 
 async function sendMenuCard(client, from, { text, botPic, sender, botname, quoted }) {
