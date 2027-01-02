@@ -36,12 +36,11 @@ keith({
       try { const u = new URL(pairUrl); if (u.protocol === 'https:') buttons.push(makeUrlButton('Pair Site', u.href)); } catch (_) {}
     }
     const { generateWAMessageFromContent, prepareWAMessageMedia } = require('@whiskeysockets/baileys');
-    const sharp = require('sharp');
     const interactive = { body: { text }, footer: { text: botname || 'LUKA-XMD' }, nativeFlowMessage: { buttons } };
     if (botPic) {
       try {
         const raw = (await axios.get(botPic, { responseType: 'arraybuffer', timeout: 15000 })).data;
-        const img = await sharp(Buffer.from(raw)).resize(500, 500, { fit: 'contain', background: '#000000' }).jpeg().toBuffer();
+        const img = Buffer.from(raw);
         const media = await prepareWAMessageMedia({ image: img }, { upload: client.waUploadToServer });
         interactive.header = { hasMediaAttachment: true, imageMessage: media.imageMessage };
       } catch (err) { console.warn('Repo image unavailable:', err.message); }

@@ -2,7 +2,6 @@ const { keith } = require('../luka/commandHandler');
 const { randomUUID } = require('crypto');
 const { prepareWAMessageMedia } = require('@whiskeysockets/baileys');
 const axios = require('axios');
-const sharp = require('sharp');
 const MENU_IMAGE = 'https://files.catbox.moe/9d8obh.jpeg';
 
 // Portrait image for menu cards; WhatsApp controls the final bubble width.
@@ -10,10 +9,7 @@ async function menuCardImage(botPic) {
   const url = botPic || MENU_IMAGE;
   try {
     const raw = (await axios.get(url, { responseType: 'arraybuffer', timeout: 15000 })).data;
-    const image = await sharp(Buffer.from(raw)).resize(500, 500, {
-      fit: 'contain', background: '#000000'
-    }).jpeg({ quality: 85 }).toBuffer();
-    return image;
+    return Buffer.from(raw);
   } catch (error) {
     console.warn('[MENU IMAGE]', error.message);
     return { url };
